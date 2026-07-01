@@ -5,6 +5,33 @@ All notable changes to muraldesk are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1]
+
+### Added
+
+- Automatic updates for the desktop app (checks GitHub Releases; downloads in
+  the background and installs on quit). Toggleable from the tray's Startup
+  menu — switching it off makes the app fully network-silent again.
+- Arrow-key nudging for the selected card (1 px; Shift = 16 px), clamped to
+  the viewport and coalesced into single undo steps.
+- Esc-to-cancel and a keyboard focus trap in the confirm dialog.
+
+### Changed
+
+- Board cards are memoized and `localStorage` writes are debounced (with a
+  guaranteed flush on window close), so large boards stay smooth while
+  dragging.
+- Lowercase `muraldesk` branding everywhere, including the installer name
+  (`muraldesk-Setup-<version>.exe`).
+- Internal restructuring: keyboard shortcuts and import/export flows moved
+  into dedicated hooks; shared toolbar controls extracted.
+
+### Tooling
+
+- Prettier enforced repo-wide with a CI format gate.
+- New Vitest suite covering undo/redo history, edit coalescing, membership
+  resets, and the save-debounce flush.
+
 ## [1.0.0]
 
 ### Added

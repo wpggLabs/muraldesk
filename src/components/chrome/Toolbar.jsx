@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { boardOpacityIcon } from '../../hooks/useBoardView'
 import { useToast } from '../common/ToastProvider'
+import { Divider, PillBtn, inputStyle, cancelBtnStyle, submitBtnStyle } from './ToolbarControls'
 
 // Reveal-zone height (px from top of viewport). When the cursor is
 // within this band the toolbar shows. The Electron transparent-overlay
@@ -22,84 +23,87 @@ function pickRevealPx({ isElectron, desktopMode }) {
 // grace window for the user to move toward the toolbar.
 const HIDE_DELAY_MS = 700
 
-function Toolbar({
-  onAddImage,
-  onAddVideo,
-  onAddNote,
-  onAddLink,
-  onClear,
-  onSampleBoard,
-  // Tidy: shelf-packs every item into a clean grid inside the
-  // current viewport via x/y updates only. App owns the geometry
-  // math; toolbar is just a dispatcher. Hidden when there are no
-  // items so an empty board doesn't show a useless button.
-  onTidy,
-  onUndo,
-  onRedo,
-  canUndo = false,
-  canRedo = false,
-  onExport,
-  onExportBackup,
-  onImport,
-  isFullscreen,
-  onToggleFullscreen,
-  isElectron = false,
-  desktopMode = false,
-  onToggleDesktopMode,
-  // Display selection for Desktop Mode. 'current' covers the monitor
-  // the window is on; 'all' spans every connected monitor. The button
-  // is shown only in the Electron build; on web it's a no-op concept.
-  // The toggle is always clickable — selecting while NOT in Desktop
-  // Mode just persists the preference for the next overlay entry; if
-  // already in Desktop Mode, main reapplies bounds immediately.
-  displayMode = 'current',
-  onToggleDisplayMode,
-  hasItems = false,
-  anyItemHovered = false,
-  // Snap-to-grid toggle (default OFF, persisted by useSnap in its own
-  // localStorage key — does not touch the board layout key). When true
-  // the toolbar button is highlighted and BoardItem applies react-rnd's
-  // dragGrid + resizeGrid props plus subtle on-drag alignment guides.
-  snap = false,
-  onToggleSnap,
-  // Board-level opacity (1, 0.75, 0.5, 0.3). Cycle button advances to
-  // the next step. Active when < 1. Persisted by useBoardView in its
-  // own `muraldesk-view` localStorage key.
-  boardOpacity = 1,
-  onCycleBoardOpacity,
-  // Focus mode — when true, the toolbar fully hides unless the cursor
-  // is in the top reveal-zone, the toolbar itself is hovered, a dialog
-  // is open, OR any pinned item is hovered. Persisted alongside
-  // boardOpacity in `muraldesk-view`. The mode also forces the
-  // hide-debounce path on the web build (the same 700 ms grace timer
-  // the Electron build already uses) so reveal/hide doesn't flicker
-  // when the cursor crosses the reveal boundary on the way to a button.
-  focusMode = false,
-  onToggleFocusMode,
-  // Theme controls. mode is 'dark' | 'light' | 'system' and accent is
-  // one of 4 named colors. The pills cycle through their respective
-  // arrays. State + persistence is owned by useTheme; the toolbar is
-  // purely a view + dispatcher so the cycle is observable from any
-  // future keyboard shortcut without lifting state out of the hook.
-  themeMode = 'dark',
-  themeAccent = 'purple',
-  onCycleThemeMode,
-  onCycleThemeAccent,
-  onMinimizeWindow,
-  onCloseWindow,
-  // Toolbar visibility override driven by App's Ctrl+Shift+T shortcut.
-  //   null   → auto (existing reveal-zone / hover / dialog logic)
-  //   'show' → pinned visible regardless of cursor position
-  //   'hide' → pinned hidden even while hovering an item
-  // Cycled by App.jsx; the toolbar itself never mutates this — App
-  // owns the state so the cycle is observable from the keyboard
-  // handler and so the override survives toolbar re-mounts.
-  manualOverride = null,
-  // Opens the keyboard-shortcuts help modal (rendered by App). The
-  // toolbar is just a dispatcher — the modal's open state lives in
-  // App so the `?` key shortcut and the pill can both toggle it.
-  onOpenShortcuts,
-}, ref) {
+function Toolbar(
+  {
+    onAddImage,
+    onAddVideo,
+    onAddNote,
+    onAddLink,
+    onClear,
+    onSampleBoard,
+    // Tidy: shelf-packs every item into a clean grid inside the
+    // current viewport via x/y updates only. App owns the geometry
+    // math; toolbar is just a dispatcher. Hidden when there are no
+    // items so an empty board doesn't show a useless button.
+    onTidy,
+    onUndo,
+    onRedo,
+    canUndo = false,
+    canRedo = false,
+    onExport,
+    onExportBackup,
+    onImport,
+    isFullscreen,
+    onToggleFullscreen,
+    isElectron = false,
+    desktopMode = false,
+    onToggleDesktopMode,
+    // Display selection for Desktop Mode. 'current' covers the monitor
+    // the window is on; 'all' spans every connected monitor. The button
+    // is shown only in the Electron build; on web it's a no-op concept.
+    // The toggle is always clickable — selecting while NOT in Desktop
+    // Mode just persists the preference for the next overlay entry; if
+    // already in Desktop Mode, main reapplies bounds immediately.
+    displayMode = 'current',
+    onToggleDisplayMode,
+    hasItems = false,
+    anyItemHovered = false,
+    // Snap-to-grid toggle (default OFF, persisted by useSnap in its own
+    // localStorage key — does not touch the board layout key). When true
+    // the toolbar button is highlighted and BoardItem applies react-rnd's
+    // dragGrid + resizeGrid props plus subtle on-drag alignment guides.
+    snap = false,
+    onToggleSnap,
+    // Board-level opacity (1, 0.75, 0.5, 0.3). Cycle button advances to
+    // the next step. Active when < 1. Persisted by useBoardView in its
+    // own `muraldesk-view` localStorage key.
+    boardOpacity = 1,
+    onCycleBoardOpacity,
+    // Focus mode — when true, the toolbar fully hides unless the cursor
+    // is in the top reveal-zone, the toolbar itself is hovered, a dialog
+    // is open, OR any pinned item is hovered. Persisted alongside
+    // boardOpacity in `muraldesk-view`. The mode also forces the
+    // hide-debounce path on the web build (the same 700 ms grace timer
+    // the Electron build already uses) so reveal/hide doesn't flicker
+    // when the cursor crosses the reveal boundary on the way to a button.
+    focusMode = false,
+    onToggleFocusMode,
+    // Theme controls. mode is 'dark' | 'light' | 'system' and accent is
+    // one of 4 named colors. The pills cycle through their respective
+    // arrays. State + persistence is owned by useTheme; the toolbar is
+    // purely a view + dispatcher so the cycle is observable from any
+    // future keyboard shortcut without lifting state out of the hook.
+    themeMode = 'dark',
+    themeAccent = 'purple',
+    onCycleThemeMode,
+    onCycleThemeAccent,
+    onMinimizeWindow,
+    onCloseWindow,
+    // Toolbar visibility override driven by App's Ctrl+Shift+T shortcut.
+    //   null   → auto (existing reveal-zone / hover / dialog logic)
+    //   'show' → pinned visible regardless of cursor position
+    //   'hide' → pinned hidden even while hovering an item
+    // Cycled by App.jsx; the toolbar itself never mutates this — App
+    // owns the state so the cycle is observable from the keyboard
+    // handler and so the override survives toolbar re-mounts.
+    manualOverride = null,
+    // Opens the keyboard-shortcuts help modal (rendered by App). The
+    // toolbar is just a dispatcher — the modal's open state lives in
+    // App so the `?` key shortcut and the pill can both toggle it.
+    onOpenShortcuts,
+  },
+  ref,
+) {
   const { toast, confirm } = useToast()
   const imageInputRef = useRef(null)
   const videoInputRef = useRef(null)
@@ -130,11 +134,13 @@ function Toolbar({
   // The resize listener keeps the web case live as the user resizes.
   const COMPACT_BREAKPOINT_PX = 1500
   const [viewportW, setViewportW] = useState(
-    typeof window !== 'undefined' ? window.innerWidth : 1920
+    typeof window !== 'undefined' ? window.innerWidth : 1920,
   )
   useEffect(() => {
     if (typeof window === 'undefined') return
-    function onResize() { setViewportW(window.innerWidth) }
+    function onResize() {
+      setViewportW(window.innerWidth)
+    }
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
@@ -152,7 +158,9 @@ function Toolbar({
       const inPanel = morePanelRef.current && morePanelRef.current.contains(e.target)
       if (!inBtn && !inPanel) setMoreOpen(false)
     }
-    function onKey(e) { if (e.key === 'Escape') setMoreOpen(false) }
+    function onKey(e) {
+      if (e.key === 'Escape') setMoreOpen(false)
+    }
     document.addEventListener('mousedown', onDocMouseDown)
     document.addEventListener('keydown', onKey)
     return () => {
@@ -168,11 +176,15 @@ function Toolbar({
   // already triggers the auto-show path via `linkDialog` in
   // `autoShow`, so the toolbar reveals itself even if the user fired
   // the shortcut while it was hidden.
-  useImperativeHandle(ref, () => ({
-    openImagePicker: () => imageInputRef.current?.click(),
-    openVideoPicker: () => videoInputRef.current?.click(),
-    openLinkDialog: () => setLinkDialog(true),
-  }), [])
+  useImperativeHandle(
+    ref,
+    () => ({
+      openImagePicker: () => imageInputRef.current?.click(),
+      openVideoPicker: () => videoInputRef.current?.click(),
+      openLinkDialog: () => setLinkDialog(true),
+    }),
+    [],
+  )
 
   // Visibility behavior — three layered modes:
   //   1. Web build (default):
@@ -230,11 +242,8 @@ function Toolbar({
   //     doesn't need item-hover to re-show).
   //   - Focus mode: item-hover counts in BOTH builds — that's the
   //     entire point of the mode (hide unless top-hover OR item-hover).
-  const autoShow = forceShow
-    || nearTop
-    || hovered
-    || linkDialog
-    || ((isElectron || focusMode) && anyItemHovered)
+  const autoShow =
+    forceShow || nearTop || hovered || linkDialog || ((isElectron || focusMode) && anyItemHovered)
   // Manual override (Ctrl+Shift+T) beats auto behavior. 'show' pins
   // the toolbar visible regardless of cursor position; 'hide' pins
   // it hidden even while hovering an item; null defers to auto. The
@@ -243,11 +252,7 @@ function Toolbar({
   // 'hide' mode would still hide the toolbar pill — but the dialog
   // itself is its own fixed-position layer so the user can still
   // interact with it.
-  const shouldShow = manualOverride === 'show'
-    ? true
-    : manualOverride === 'hide'
-      ? false
-      : autoShow
+  const shouldShow = manualOverride === 'show' ? true : manualOverride === 'hide' ? false : autoShow
 
   // Debounced visibility. `revealed` is the actual rendered state.
   // The 700 ms hide-grace applies in any mode where the toolbar
@@ -288,14 +293,17 @@ function Toolbar({
       setRevealed(false)
     }, HIDE_DELAY_MS)
   }, [shouldShow, debounceHide])
-  useEffect(() => () => {
-    // On unmount, clear any pending hide timer so we don't call
-    // setState on an unmounted component.
-    if (hideTimerRef.current) {
-      clearTimeout(hideTimerRef.current)
-      hideTimerRef.current = null
-    }
-  }, [])
+  useEffect(
+    () => () => {
+      // On unmount, clear any pending hide timer so we don't call
+      // setState on an unmounted component.
+      if (hideTimerRef.current) {
+        clearTimeout(hideTimerRef.current)
+        hideTimerRef.current = null
+      }
+    },
+    [],
+  )
 
   const visible = revealed
   const dim = !visible
@@ -405,9 +413,24 @@ function Toolbar({
             title="Arrange all items into a clean grid"
           />
         )}
-        <PillBtn icon="↧" label="Export" onClick={onExport} title="Export layout JSON (this machine only — media stays in this browser)" />
-        <PillBtn icon="📦" label="Backup" onClick={onExportBackup} title="Export portable backup (.muraldesk.json) — includes media for cross-machine restore" />
-        <PillBtn icon="↥" label="Import" onClick={() => importInputRef.current?.click()} title="Import a layout or backup file (auto-detected)" />
+        <PillBtn
+          icon="↧"
+          label="Export"
+          onClick={onExport}
+          title="Export layout JSON (this machine only — media stays in this browser)"
+        />
+        <PillBtn
+          icon="📦"
+          label="Backup"
+          onClick={onExportBackup}
+          title="Export portable backup (.muraldesk.json) — includes media for cross-machine restore"
+        />
+        <PillBtn
+          icon="↥"
+          label="Import"
+          onClick={() => importInputRef.current?.click()}
+          title="Import a layout or backup file (auto-detected)"
+        />
 
         <Divider />
 
@@ -424,15 +447,15 @@ function Toolbar({
           label={snap ? 'Snap On' : 'Snap Off'}
           onClick={onToggleSnap}
           active={snap}
-          title={snap
-            ? 'Snap is ON — drag/resize snaps to a 24 px grid. Click to turn off.'
-            : 'Snap is OFF — drag/resize freely. Click to turn on.'}
+          title={
+            snap
+              ? 'Snap is ON — drag/resize snaps to a 24 px grid. Click to turn off.'
+              : 'Snap is OFF — drag/resize freely. Click to turn on.'
+          }
         />
         <PillBtn
           icon={boardOpacityIcon(boardOpacity)}
-          label={boardOpacity >= 0.999
-            ? 'Board'
-            : `Board ${Math.round(boardOpacity * 100)}%`}
+          label={boardOpacity >= 0.999 ? 'Board' : `Board ${Math.round(boardOpacity * 100)}%`}
           onClick={onCycleBoardOpacity}
           active={boardOpacity < 0.999}
           title={`Board opacity ${Math.round(boardOpacity * 100)}% — click to cycle (100 / 75 / 50 / 30)`}
@@ -442,9 +465,11 @@ function Toolbar({
           label={focusMode ? 'Focus On' : 'Focus'}
           onClick={onToggleFocusMode}
           active={focusMode}
-          title={focusMode
-            ? 'Focus mode is ON — toolbar hides unless you hover the top of the screen or an item. Click to turn off.'
-            : 'Focus mode is OFF — toolbar stays visible. Click to enter focus mode (hover top or any item to reveal).'}
+          title={
+            focusMode
+              ? 'Focus mode is ON — toolbar hides unless you hover the top of the screen or an item. Click to turn off.'
+              : 'Focus mode is OFF — toolbar stays visible. Click to enter focus mode (hover top or any item to reveal).'
+          }
         />
 
         <Divider />
@@ -532,95 +557,95 @@ function Toolbar({
           pointerEvents: fullyHidden ? 'none' : 'auto',
         }}
       >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1,
-          background: 'var(--surface-glass-strong)',
-          border: '1px solid var(--border)',
-          borderRadius: 'var(--radius-pill)',
-          padding: '5px 7px',
-          boxShadow:
-            '0 12px 40px rgba(0,0,0,0.55), 0 1px 0 rgba(255,255,255,0.04) inset',
-          backdropFilter: 'blur(18px) saturate(180%)',
-          WebkitBackdropFilter: 'blur(18px) saturate(180%)',
-          maxWidth: 'calc(100vw - 32px)',
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-          opacity: fullyHidden ? 0 : (dim ? 0.36 : 1),
-          transform: fullyHidden ? 'translateY(-14px)' : 'translateY(0)',
-          transition: 'opacity var(--t-med) var(--ease-out), transform var(--t-med) var(--ease-out)',
-          // In Electron the OS frame is gone, so the toolbar pill doubles
-          // as the window's drag handle. Buttons inside opt out of the
-          // drag region with WebkitAppRegion: 'no-drag' (see PillBtn).
-          // No-op on the web build (the property is ignored by browsers).
-          WebkitAppRegion: isElectron ? 'drag' : undefined,
-        }}
-      >
-        {!compact && (
-          <span
-            style={{
-              color: 'var(--text)',
-              fontFamily: "'VastagoBlack', 'VastagoRegular', 'Inter', system-ui, sans-serif",
-              fontWeight: 900,
-              fontSize: 12.5,
-              padding: '0 10px 0 8px',
-              letterSpacing: 0.2,
-              textTransform: 'uppercase',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            background: 'var(--surface-glass-strong)',
+            border: '1px solid var(--border)',
+            borderRadius: 'var(--radius-pill)',
+            padding: '5px 7px',
+            boxShadow: '0 12px 40px rgba(0,0,0,0.55), 0 1px 0 rgba(255,255,255,0.04) inset',
+            backdropFilter: 'blur(18px) saturate(180%)',
+            WebkitBackdropFilter: 'blur(18px) saturate(180%)',
+            maxWidth: 'calc(100vw - 32px)',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            opacity: fullyHidden ? 0 : dim ? 0.36 : 1,
+            transform: fullyHidden ? 'translateY(-14px)' : 'translateY(0)',
+            transition:
+              'opacity var(--t-med) var(--ease-out), transform var(--t-med) var(--ease-out)',
+            // In Electron the OS frame is gone, so the toolbar pill doubles
+            // as the window's drag handle. Buttons inside opt out of the
+            // drag region with WebkitAppRegion: 'no-drag' (see PillBtn).
+            // No-op on the web build (the property is ignored by browsers).
+            WebkitAppRegion: isElectron ? 'drag' : undefined,
+          }}
+        >
+          {!compact && (
             <span
-              aria-hidden
               style={{
-                width: 6,
-                height: 6,
-                borderRadius: '50%',
-                background: 'var(--accent)',
-                boxShadow: '0 0 8px rgba(var(--accent-rgb), 0.7)',
+                color: 'var(--text)',
+                fontFamily: "'VastagoBlack', 'VastagoRegular', 'Inter', system-ui, sans-serif",
+                fontWeight: 900,
+                fontSize: 12.5,
+                padding: '0 10px 0 8px',
+                letterSpacing: 0.2,
+                textTransform: 'uppercase',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
               }}
-            />
-            muraldesk
-          </span>
-        )}
+            >
+              <span
+                aria-hidden
+                style={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: '50%',
+                  background: 'var(--accent)',
+                  boxShadow: '0 0 8px rgba(var(--accent-rgb), 0.7)',
+                }}
+              />
+              muraldesk
+            </span>
+          )}
 
-        <PillBtn icon="🖼" label="Image" onClick={() => imageInputRef.current?.click()} />
-        <PillBtn icon="🎬" label="Video" onClick={() => videoInputRef.current?.click()} />
-        <PillBtn icon="📝" label="Note" onClick={onAddNote} />
-        <PillBtn icon="🔗" label="Link" onClick={() => setLinkDialog(true)} />
+          <PillBtn icon="🖼" label="Image" onClick={() => imageInputRef.current?.click()} />
+          <PillBtn icon="🎬" label="Video" onClick={() => videoInputRef.current?.click()} />
+          <PillBtn icon="📝" label="Note" onClick={onAddNote} />
+          <PillBtn icon="🔗" label="Link" onClick={() => setLinkDialog(true)} />
 
-        <Divider />
+          <Divider />
 
-        <PillBtn icon="✨" label="Sample" onClick={onSampleBoard} />
+          <PillBtn icon="✨" label="Sample" onClick={onSampleBoard} />
 
-        {/* ---------------- Advanced cluster ---------------------------
+          {/* ---------------- Advanced cluster ---------------------------
             In compact mode (Electron Desktop Mode) every pill below
             moves into the More popover instead of rendering inline,
             keeping the always-visible toolbar to: muraldesk · Image ·
             Video · Note · Link · Sample · More · Desktop · Min · Close.
             The popover renders the same JSX via renderAdvancedPills()
             so behavior is byte-identical to the inline form. */}
-        {!compact && renderAdvancedPills()}
+          {!compact && renderAdvancedPills()}
 
-        {/* Compact-mode More button — opens the popover that contains
+          {/* Compact-mode More button — opens the popover that contains
             every pill from the advanced cluster. Active styling while
             open so it reads as a toggle. */}
-        {compact && (
-          <span ref={moreBtnRef} style={{ display: 'inline-flex' }}>
-            <PillBtn
-              icon="⋯"
-              label="More"
-              onClick={() => setMoreOpen((v) => !v)}
-              active={moreOpen}
-              title="More board actions"
-            />
-          </span>
-        )}
+          {compact && (
+            <span ref={moreBtnRef} style={{ display: 'inline-flex' }}>
+              <PillBtn
+                icon="⋯"
+                label="More"
+                onClick={() => setMoreOpen((v) => !v)}
+                active={moreOpen}
+                title="More board actions"
+              />
+            </span>
+          )}
 
-        {/*
+          {/*
           The Fullscreen button is web/PWA only — it now lives inside
           renderAdvancedPills() so it follows the same compact path as
           every other advanced action: inline on wide viewports, inside
@@ -629,72 +654,90 @@ function Toolbar({
           behavior, so Fullscreen is hidden in Electron.
         */}
 
-        {isElectron && (
-          <PillBtn
-            icon="🖥"
-            label={desktopMode ? 'Exit Desktop' : 'Desktop'}
-            onClick={onToggleDesktopMode}
-            active={desktopMode}
+          {isElectron && (
+            <PillBtn
+              icon="🖥"
+              label={desktopMode ? 'Exit Desktop' : 'Desktop'}
+              onClick={onToggleDesktopMode}
+              active={desktopMode}
+            />
+          )}
+
+          {isElectron && (
+            <>
+              <Divider />
+              <PillBtn
+                icon="—"
+                label="Minimize"
+                compact
+                onClick={() => onMinimizeWindow && onMinimizeWindow()}
+              />
+              <PillBtn
+                icon="✕"
+                label="Close"
+                compact
+                onClick={() => onCloseWindow && onCloseWindow()}
+                danger
+              />
+            </>
+          )}
+
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/*"
+            style={{ display: 'none' }}
+            onChange={handleImageFile}
           />
-        )}
+          <input
+            ref={videoInputRef}
+            type="file"
+            accept="video/*"
+            style={{ display: 'none' }}
+            onChange={handleVideoFile}
+          />
+          <input
+            ref={importInputRef}
+            type="file"
+            accept="application/json,.json,.muraldesk.json"
+            style={{ display: 'none' }}
+            onChange={handleImportFile}
+          />
+        </div>
 
-        {isElectron && (
-          <>
-            <Divider />
-            <PillBtn
-              icon="—"
-              label="Minimize"
-              compact
-              onClick={() => onMinimizeWindow && onMinimizeWindow()}
-            />
-            <PillBtn
-              icon="✕"
-              label="Close"
-              compact
-              onClick={() => onCloseWindow && onCloseWindow()}
-              danger
-            />
-          </>
-        )}
-
-        <input ref={imageInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleImageFile} />
-        <input ref={videoInputRef} type="file" accept="video/*" style={{ display: 'none' }} onChange={handleVideoFile} />
-        <input ref={importInputRef} type="file" accept="application/json,.json,.muraldesk.json" style={{ display: 'none' }} onChange={handleImportFile} />
-      </div>
-
-      {/* More popover — only rendered in compact mode (Electron Desktop
+        {/* More popover — only rendered in compact mode (Electron Desktop
           Mode). Anchored just below the toolbar pill, centered on the
           viewport. data-muraldesk-interactive keeps Electron click-
           through treating it as fully interactive. The same pills
           render here as in renderAdvancedPills() above — single source
           of truth, so behavior is identical. */}
-      {compact && moreOpen && (
-        <div
-          ref={morePanelRef}
-          data-muraldesk-interactive="true"
-          onMouseDown={(e) => e.stopPropagation()}
-          style={{
-            marginTop: 6,
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            alignItems: 'center',
-            gap: 1,
-            padding: '5px 7px',
-            background: 'var(--surface-glass-strong)',
-            border: '1px solid var(--border)',
-            borderRadius: 'var(--radius-pill)',
-            boxShadow: '0 12px 40px rgba(0,0,0,0.55), 0 1px 0 rgba(255,255,255,0.04) inset',
-            backdropFilter: 'blur(18px) saturate(180%)',
-            WebkitBackdropFilter: 'blur(18px) saturate(180%)',
-            maxWidth: 'min(92vw, 760px)',
-            animation: 'muraldesk-overlay-in 160ms var(--ease-out) both',
-            WebkitAppRegion: 'no-drag',
-          }}
-        >
-          {renderAdvancedPills()}
-        </div>
-      )}
+        {compact && moreOpen && (
+          <div
+            ref={morePanelRef}
+            data-muraldesk-interactive="true"
+            onMouseDown={(e) => e.stopPropagation()}
+            style={{
+              marginTop: 6,
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              alignItems: 'center',
+              gap: 1,
+              padding: '5px 7px',
+              background: 'var(--surface-glass-strong)',
+              border: '1px solid var(--border)',
+              borderRadius: 'var(--radius-pill)',
+              boxShadow: '0 12px 40px rgba(0,0,0,0.55), 0 1px 0 rgba(255,255,255,0.04) inset',
+              backdropFilter: 'blur(18px) saturate(180%)',
+              WebkitBackdropFilter: 'blur(18px) saturate(180%)',
+              maxWidth: 'min(92vw, 760px)',
+              animation: 'muraldesk-overlay-in 160ms var(--ease-out) both',
+              WebkitAppRegion: 'no-drag',
+            }}
+          >
+            {renderAdvancedPills()}
+          </div>
+        )}
       </div>
 
       {linkDialog && (
@@ -782,103 +825,3 @@ function Toolbar({
 // "ForwardRef(Toolbar)".
 const ToolbarWithRef = forwardRef(Toolbar)
 export default ToolbarWithRef
-
-function Divider() {
-  return (
-    <div
-      aria-hidden
-      style={{
-        width: 1,
-        height: 18,
-        background: 'var(--border)',
-        margin: '0 5px',
-      }}
-    />
-  )
-}
-
-function PillBtn({ icon, iconColor, label, onClick, danger, active, compact, title, disabled }) {
-  const [hov, setHov] = useState(false)
-  const bg = active
-    ? 'var(--accent-soft)'
-    : hov && !disabled
-      ? danger ? 'var(--danger-soft)' : 'var(--btn-hover)'
-      : 'transparent'
-  const color = danger
-    ? hov ? 'var(--danger)' : 'var(--text-muted)'
-    : active ? 'var(--accent)' : hov && !disabled ? 'var(--text)' : 'var(--text-muted)'
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      title={title || label}
-      aria-label={label}
-      aria-pressed={active ? 'true' : undefined}
-      style={{
-        background: bg,
-        color,
-        border: 'none',
-        borderRadius: 'var(--radius-pill)',
-        padding: compact ? '5px 9px' : '5px 11px',
-        fontSize: 12.5,
-        fontWeight: 500,
-        letterSpacing: 0.05,
-        display: 'flex',
-        alignItems: 'center',
-        gap: compact ? 0 : 6,
-        transition: 'background var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out)',
-        whiteSpace: 'nowrap',
-        opacity: disabled ? 0.4 : 1,
-        cursor: disabled ? 'default' : 'pointer',
-        // Opt this clickable button OUT of the toolbar's window-drag
-        // region. Without this, in the Electron frameless build the
-        // OS would consume the click as a window-drag and the button
-        // would never fire. No-op on the web build.
-        WebkitAppRegion: 'no-drag',
-      }}
-    >
-      <span style={{ fontSize: 13, lineHeight: 1, color: iconColor || undefined }}>{icon}</span>
-      {!compact && <span>{label}</span>}
-    </button>
-  )
-}
-
-const inputStyle = {
-  background: 'var(--surface2)',
-  border: '1px solid var(--border)',
-  borderRadius: 'var(--radius-sm)',
-  padding: '9px 11px',
-  color: 'var(--text)',
-  fontSize: 13,
-  width: '100%',
-  transition: 'border-color var(--t-fast) var(--ease-out), background var(--t-fast) var(--ease-out)',
-}
-
-const cancelBtnStyle = {
-  background: 'transparent',
-  color: 'var(--text-muted)',
-  border: '1px solid var(--border)',
-  borderRadius: 'var(--radius-sm)',
-  padding: '7px 16px',
-  fontSize: 13,
-  fontWeight: 500,
-  cursor: 'pointer',
-  transition: 'background var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out)',
-}
-
-const submitBtnStyle = {
-  background: 'var(--accent)',
-  color: '#fff',
-  border: 'none',
-  borderRadius: 'var(--radius-sm)',
-  padding: '7px 16px',
-  fontSize: 13,
-  fontWeight: 500,
-  cursor: 'pointer',
-  // Glow follows the active accent via the rgb-triplet token.
-  boxShadow: '0 4px 14px rgba(var(--accent-rgb), 0.32), inset 0 1px 0 rgba(255,255,255,0.12)',
-  transition: 'background var(--t-fast) var(--ease-out)',
-}

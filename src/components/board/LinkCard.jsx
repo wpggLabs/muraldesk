@@ -259,7 +259,9 @@ function RemoteVideo({ item, info, hovered, onUpdate }) {
           display: 'block',
           pointerEvents: 'none',
         }}
-        onError={() => { /* let the user fall back to opening the URL */ }}
+        onError={() => {
+          /* let the user fall back to opening the URL */
+        }}
       />
       <div
         className="no-drag"
@@ -344,9 +346,7 @@ function WebLink({ item, info, hovered }) {
   const safe = info.kind === 'web'
   const hostname = safe ? info.hostname : ''
   const safeUrl = safe ? info.url : ''
-  const faviconUrl = hostname
-    ? `https://www.google.com/s2/favicons?domain=${hostname}&sz=32`
-    : null
+  const faviconUrl = hostname ? `https://www.google.com/s2/favicons?domain=${hostname}&sz=32` : null
 
   return (
     <div
@@ -383,12 +383,28 @@ function WebLink({ item, info, hovered }) {
         </span>
       </div>
       {item.title && (
-        <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 6, color: 'var(--text)', lineHeight: 1.4 }}>
+        <div
+          style={{
+            fontWeight: 600,
+            fontSize: 14,
+            marginBottom: 6,
+            color: 'var(--text)',
+            lineHeight: 1.4,
+          }}
+        >
           {item.title}
         </div>
       )}
       {item.description && (
-        <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.4, flex: 1, overflow: 'hidden' }}>
+        <div
+          style={{
+            fontSize: 12,
+            color: 'var(--text-muted)',
+            lineHeight: 1.4,
+            flex: 1,
+            overflow: 'hidden',
+          }}
+        >
           {item.description}
         </div>
       )}
@@ -579,9 +595,7 @@ function CopyLink({ url, title = 'Copy URL' }) {
       }}
       style={{
         ...ytBtn,
-        background: copied
-          ? 'rgba(var(--accent-rgb), 0.85)'
-          : ytBtn.background,
+        background: copied ? 'rgba(var(--accent-rgb), 0.85)' : ytBtn.background,
       }}
     >
       {copied ? '✓' : '⧉'}

@@ -130,14 +130,17 @@ export function useDesktopMode() {
   useEffect(() => {
     if (!bridge) return
     let mounted = true
-    bridge.isFullscreen().then((v) => {
-      if (!mounted) return
-      setIsFullscreen(!!v)
-      if (v) {
-        setDesktopModeState(true)
-        writeStoredDesktopMode(true)
-      }
-    }).catch(() => {})
+    bridge
+      .isFullscreen()
+      .then((v) => {
+        if (!mounted) return
+        setIsFullscreen(!!v)
+        if (v) {
+          setDesktopModeState(true)
+          writeStoredDesktopMode(true)
+        }
+      })
+      .catch(() => {})
     const off = bridge.onFullscreenChange((v) => {
       setIsFullscreen(!!v)
       if (v) {
@@ -165,13 +168,23 @@ export function useDesktopMode() {
     if (!bridge) return
     let cancelled = false
     ;(async () => {
-      try { await bridge.setDisplayMode(displayMode) } catch { /* ignore */ }
+      try {
+        await bridge.setDisplayMode(displayMode)
+      } catch {
+        /* ignore */
+      }
       if (cancelled) return
       if (desktopMode) {
-        try { await bridge.setFullscreen(true) } catch { /* ignore */ }
+        try {
+          await bridge.setFullscreen(true)
+        } catch {
+          /* ignore */
+        }
       }
     })()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
     // We intentionally only run this effect once on mount; toggling
     // desktopMode / displayMode at runtime is handled by their
     // respective setters below.
@@ -180,7 +193,11 @@ export function useDesktopMode() {
 
   const toggleFullscreen = useCallback(async () => {
     if (bridge) {
-      try { await bridge.toggleFullscreen() } catch { /* ignore */ }
+      try {
+        await bridge.toggleFullscreen()
+      } catch {
+        /* ignore */
+      }
       return
     }
     if (typeof document === 'undefined') return
@@ -191,13 +208,20 @@ export function useDesktopMode() {
     }
   }, [bridge])
 
-  const setDesktopMode = useCallback(async (on) => {
-    if (!bridge) return // no-op on web
-    const next = !!on
-    setDesktopModeState(next)
-    writeStoredDesktopMode(next)
-    try { await bridge.setFullscreen(next) } catch { /* ignore */ }
-  }, [bridge])
+  const setDesktopMode = useCallback(
+    async (on) => {
+      if (!bridge) return // no-op on web
+      const next = !!on
+      setDesktopModeState(next)
+      writeStoredDesktopMode(next)
+      try {
+        await bridge.setFullscreen(next)
+      } catch {
+        /* ignore */
+      }
+    },
+    [bridge],
+  )
 
   const toggleDesktopMode = useCallback(() => {
     setDesktopMode(!desktopMode)
@@ -207,14 +231,21 @@ export function useDesktopMode() {
   // then mirrors to main. If we're currently in overlay mode, main will
   // call reapplyOverlayBounds and the window resizes to the new rect
   // without exiting/re-entering Desktop Mode. No-op on the web build.
-  const setDisplayMode = useCallback(async (mode) => {
-    const next = mode === 'all' ? 'all' : 'current'
-    setDisplayModeState(next)
-    writeStoredDisplayMode(next)
-    if (bridge) {
-      try { await bridge.setDisplayMode(next) } catch { /* ignore */ }
-    }
-  }, [bridge])
+  const setDisplayMode = useCallback(
+    async (mode) => {
+      const next = mode === 'all' ? 'all' : 'current'
+      setDisplayModeState(next)
+      writeStoredDisplayMode(next)
+      if (bridge) {
+        try {
+          await bridge.setDisplayMode(next)
+        } catch {
+          /* ignore */
+        }
+      }
+    },
+    [bridge],
+  )
 
   const toggleDisplayMode = useCallback(() => {
     setDisplayMode(displayMode === 'all' ? 'current' : 'all')

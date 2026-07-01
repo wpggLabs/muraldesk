@@ -29,14 +29,16 @@ contextBridge.exposeInMainWorld('muraldesk', {
   // setFullscreen(true) — or an in-progress overlay — uses it. Anything
   // other than the literal string 'all' is normalized to 'current' on
   // both sides of the bridge.
-  setDisplayMode: (mode) => ipcRenderer.invoke(
-    'desktop:set-display-mode',
-    mode === 'all' ? 'all' : 'current',
-  ),
+  setDisplayMode: (mode) =>
+    ipcRenderer.invoke('desktop:set-display-mode', mode === 'all' ? 'all' : 'current'),
   onFullscreenChange: (cb) => {
     if (typeof cb !== 'function') return () => {}
     const handler = (_event, value) => {
-      try { cb(!!value) } catch { /* ignore listener errors */ }
+      try {
+        cb(!!value)
+      } catch {
+        /* ignore listener errors */
+      }
     }
     ipcRenderer.on(FULLSCREEN_CHANNEL, handler)
     return () => ipcRenderer.removeListener(FULLSCREEN_CHANNEL, handler)
@@ -51,17 +53,16 @@ contextBridge.exposeInMainWorld('muraldesk', {
   // when ignoring so the renderer keeps receiving mousemove events and
   // can flip click-through back off the moment the cursor enters an
   // interactive zone. The opts object is sanitized in main.
-  setIgnoreMouseEvents: (ignore, opts) => ipcRenderer.invoke(
-    'window:set-ignore-mouse-events',
-    !!ignore,
-    opts && typeof opts === 'object' ? { forward: !!opts.forward } : undefined,
-  ),
+  setIgnoreMouseEvents: (ignore, opts) =>
+    ipcRenderer.invoke(
+      'window:set-ignore-mouse-events',
+      !!ignore,
+      opts && typeof opts === 'object' ? { forward: !!opts.forward } : undefined,
+    ),
   // Returns {x, y} in the renderer's content-area client coords, or
   // null if unavailable. Used by useElectronClickThrough on mount to
   // run a real hit-test against the current cursor position before
   // any mousemove event has arrived, so the initial click-through
   // state is always correct.
-  getCursorPositionInWindow: () => ipcRenderer.invoke(
-    'window:get-cursor-position-in-window',
-  ),
+  getCursorPositionInWindow: () => ipcRenderer.invoke('window:get-cursor-position-in-window'),
 })

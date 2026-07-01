@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { Rnd } from 'react-rnd'
 import ImageCard from './ImageCard'
 import VideoCard from './VideoCard'
@@ -25,11 +25,11 @@ const OPACITY_STEPS = [1, 0.75, 0.5, 0.3]
 function opacityIcon(o) {
   if (o >= 0.875) return '●' // 100%
   if (o >= 0.625) return '◕' // 75%
-  if (o >= 0.4)   return '◐' // 50%
-  return '◔'                  // 30%
+  if (o >= 0.4) return '◐' // 50%
+  return '◔' // 30%
 }
 
-export default function BoardItem({
+function BoardItem({
   item,
   selected,
   onUpdate,
@@ -99,9 +99,11 @@ export default function BoardItem({
 
   function handleDrag(e, d) {
     if (!snap) return
-    setActiveRect((prev) => prev
-      ? { ...prev, x: d.x, y: d.y }
-      : { x: d.x, y: d.y, width: item.width, height: item.height })
+    setActiveRect((prev) =>
+      prev
+        ? { ...prev, x: d.x, y: d.y }
+        : { x: d.x, y: d.y, width: item.width, height: item.height },
+    )
   }
 
   function handleDragStop(e, d) {
@@ -159,11 +161,16 @@ export default function BoardItem({
 
   function renderContent() {
     switch (item.type) {
-      case 'image': return <ImageCard item={item} />
-      case 'video': return <VideoCard item={item} onUpdate={onUpdate} hovered={showControls} />
-      case 'note':  return <NoteCard item={item} onUpdate={onUpdate} hovered={showControls} />
-      case 'link':  return <LinkCard item={item} onUpdate={onUpdate} hovered={showControls} />
-      default: return null
+      case 'image':
+        return <ImageCard item={item} />
+      case 'video':
+        return <VideoCard item={item} onUpdate={onUpdate} hovered={showControls} />
+      case 'note':
+        return <NoteCard item={item} onUpdate={onUpdate} hovered={showControls} />
+      case 'link':
+        return <LinkCard item={item} onUpdate={onUpdate} hovered={showControls} />
+      default:
+        return null
     }
   }
 
@@ -217,112 +224,118 @@ export default function BoardItem({
   // snap is on. pointerEvents: none means they NEVER affect the
   // click-through hit-test in Electron transparent-overlay mode — they
   // are pure decoration.
-  const guides = snap && activeRect ? (
-    <>
-      <div
-        aria-hidden
-        style={{
-          position: 'fixed',
-          top: 0,
-          bottom: 0,
-          left: Math.round(activeRect.x + activeRect.width / 2),
-          width: 1,
-          background: 'var(--accent)',
-          opacity: 0.22,
-          pointerEvents: 'none',
-          zIndex: 9998,
-        }}
-      />
-      <div
-        aria-hidden
-        style={{
-          position: 'fixed',
-          left: 0,
-          right: 0,
-          top: Math.round(activeRect.y + activeRect.height / 2),
-          height: 1,
-          background: 'var(--accent)',
-          opacity: 0.22,
-          pointerEvents: 'none',
-          zIndex: 9998,
-        }}
-      />
-    </>
-  ) : null
+  const guides =
+    snap && activeRect ? (
+      <>
+        <div
+          aria-hidden
+          style={{
+            position: 'fixed',
+            top: 0,
+            bottom: 0,
+            left: Math.round(activeRect.x + activeRect.width / 2),
+            width: 1,
+            background: 'var(--accent)',
+            opacity: 0.22,
+            pointerEvents: 'none',
+            zIndex: 9998,
+          }}
+        />
+        <div
+          aria-hidden
+          style={{
+            position: 'fixed',
+            left: 0,
+            right: 0,
+            top: Math.round(activeRect.y + activeRect.height / 2),
+            height: 1,
+            background: 'var(--accent)',
+            opacity: 0.22,
+            pointerEvents: 'none',
+            zIndex: 9998,
+          }}
+        />
+      </>
+    ) : null
 
   return (
     <>
-    <Rnd
-      // muraldesk-card-rnd marks this rectangle as an interactive
-      // zone for the Electron click-through hook
-      // (src/hooks/useElectronClickThrough.js): when the cursor is
-      // anywhere over a card, the OS-level click-through is OFF so
-      // drag / resize / click work as expected. Outside any card the
-      // transparent canvas becomes click-through.
-      className="muraldesk-card-rnd"
-      data-muraldesk-interactive="true"
-      position={{ x: item.x, y: item.y }}
-      size={{ width: item.width, height: item.height }}
-      onDragStart={handleDragStart}
-      onDrag={handleDrag}
-      onDragStop={handleDragStop}
-      onResizeStart={handleResizeStart}
-      onResize={handleResize}
-      onResizeStop={handleResizeStop}
-      // dragGrid / resizeGrid are react-rnd passthroughs to the
-      // underlying react-draggable / react-resizable libraries. When
-      // undefined (snap OFF) the libraries skip their grid logic and
-      // behavior is identical to the pre-snap implementation.
-      dragGrid={gridArr}
-      resizeGrid={gridArr}
-      onMouseDown={() => {
-        onFocus(item.id)
-        onSelect && onSelect(item.id)
-      }}
-      onMouseEnter={() => notifyHover(true)}
-      onMouseLeave={() => notifyHover(false)}
-      style={{ zIndex: item.zIndex }}
-      minWidth={120}
-      minHeight={80}
-      bounds="parent"
-      cancel={DRAG_CANCEL}
-      disableDragging={locked}
-      enableResizing={!locked}
-      resizeHandleStyles={{
-        bottomRight: corner({ right: 0, bottom: 0, cursor: 'nwse-resize' }),
-        bottomLeft:  corner({ left: 0, bottom: 0, cursor: 'nesw-resize' }),
-        topRight:    corner({ right: 0, top: 0, cursor: 'nesw-resize' }),
-        topLeft:     corner({ left: 0, top: 0, cursor: 'nwse-resize' }),
-        right:  edge({ width: 6, right: -3, top: 18, bottom: 18, cursor: 'ew-resize' }),
-        left:   edge({ width: 6, left: -3, top: 18, bottom: 18, cursor: 'ew-resize' }),
-        top:    edge({ height: 6, top: -3, left: 18, right: 18, cursor: 'ns-resize' }),
-        bottom: edge({ height: 6, bottom: -3, left: 18, right: 18, cursor: 'ns-resize' }),
-      }}
-    >
-      <div
+      <Rnd
+        // muraldesk-card-rnd marks this rectangle as an interactive
+        // zone for the Electron click-through hook
+        // (src/hooks/useElectronClickThrough.js): when the cursor is
+        // anywhere over a card, the OS-level click-through is OFF so
+        // drag / resize / click work as expected. Outside any card the
+        // transparent canvas becomes click-through.
+        className="muraldesk-card-rnd"
         data-muraldesk-interactive="true"
-        onDoubleClick={(e) => {
-          if (item.type === 'note') return
-          // Double-click anywhere on the card body enters Focus mode.
-          // Skipped on .no-drag descendants (mini-toolbar, link chrome,
-          // textarea, video controls) so double-clicking text to select
-          // a word, or double-clicking the link "Open" button, doesn't
-          // trigger Focus. .closest('.no-drag') walks up to catch
-          // children of the chrome bars too.
-          if (e.target && e.target.closest && e.target.closest('.no-drag, textarea, input, button, a')) return
-          if (onRequestFocus) onRequestFocus()
+        position={{ x: item.x, y: item.y }}
+        size={{ width: item.width, height: item.height }}
+        onDragStart={handleDragStart}
+        onDrag={handleDrag}
+        onDragStop={handleDragStop}
+        onResizeStart={handleResizeStart}
+        onResize={handleResize}
+        onResizeStop={handleResizeStop}
+        // dragGrid / resizeGrid are react-rnd passthroughs to the
+        // underlying react-draggable / react-resizable libraries. When
+        // undefined (snap OFF) the libraries skip their grid logic and
+        // behavior is identical to the pre-snap implementation.
+        dragGrid={gridArr}
+        resizeGrid={gridArr}
+        onMouseDown={() => {
+          onFocus(item.id)
+          onSelect && onSelect(item.id)
         }}
-        style={{
-          width: '100%',
-          height: '100%',
-          position: 'relative',
-          // Keep default cursor on idle so the canvas feels like a mural, not
-          // a draggable dashboard. We avoid setting 'grab' here so it never
-          // visually competes with the resize handles' cursors at the corners.
-          cursor: locked ? 'default' : 'default',
+        onMouseEnter={() => notifyHover(true)}
+        onMouseLeave={() => notifyHover(false)}
+        style={{ zIndex: item.zIndex }}
+        minWidth={120}
+        minHeight={80}
+        bounds="parent"
+        cancel={DRAG_CANCEL}
+        disableDragging={locked}
+        enableResizing={!locked}
+        resizeHandleStyles={{
+          bottomRight: corner({ right: 0, bottom: 0, cursor: 'nwse-resize' }),
+          bottomLeft: corner({ left: 0, bottom: 0, cursor: 'nesw-resize' }),
+          topRight: corner({ right: 0, top: 0, cursor: 'nesw-resize' }),
+          topLeft: corner({ left: 0, top: 0, cursor: 'nwse-resize' }),
+          right: edge({ width: 6, right: -3, top: 18, bottom: 18, cursor: 'ew-resize' }),
+          left: edge({ width: 6, left: -3, top: 18, bottom: 18, cursor: 'ew-resize' }),
+          top: edge({ height: 6, top: -3, left: 18, right: 18, cursor: 'ns-resize' }),
+          bottom: edge({ height: 6, bottom: -3, left: 18, right: 18, cursor: 'ns-resize' }),
         }}
       >
-        {/*
+        <div
+          data-muraldesk-interactive="true"
+          onDoubleClick={(e) => {
+            if (item.type === 'note') return
+            // Double-click anywhere on the card body enters Focus mode.
+            // Skipped on .no-drag descendants (mini-toolbar, link chrome,
+            // textarea, video controls) so double-clicking text to select
+            // a word, or double-clicking the link "Open" button, doesn't
+            // trigger Focus. .closest('.no-drag') walks up to catch
+            // children of the chrome bars too.
+            if (
+              e.target &&
+              e.target.closest &&
+              e.target.closest('.no-drag, textarea, input, button, a')
+            )
+              return
+            if (onRequestFocus) onRequestFocus(item.id)
+          }}
+          style={{
+            width: '100%',
+            height: '100%',
+            position: 'relative',
+            // Keep default cursor on idle so the canvas feels like a mural, not
+            // a draggable dashboard. We avoid setting 'grab' here so it never
+            // visually competes with the resize handles' cursors at the corners.
+            cursor: locked ? 'default' : 'default',
+          }}
+        >
+          {/*
           Faded content layer. The shadow + rounded clipping live HERE
           (not on the outer wrapper) so they fade together with the
           content when item.opacity < 1. The mini-toolbar and resize
@@ -333,139 +346,135 @@ export default function BoardItem({
           "exempt" the toolbar is to host it on a separate sibling
           (which we do below).
         */}
-        <div
-          data-muraldesk-interactive="true"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            borderRadius: 'var(--radius)',
-            overflow: 'hidden',
-            boxShadow: outline,
-            // Board-level fade is multiplicative with the per-item
-            // opacity. When boardOpacity === 1 the value is identical
-            // to the pre-feature (item-only) opacity, so the no-fade
-            // render path is byte-identical to before this feature
-            // was added.
-            opacity: itemOpacity * boardOpacity,
-            transition: 'opacity var(--t-fast) var(--ease-out), box-shadow var(--t-med) var(--ease-out)',
-          }}
-        >
-          {/* Item content fills the whole surface — no header strip. */}
-          <div style={{ width: '100%', height: '100%' }}>
-            {renderContent()}
+          <div
+            data-muraldesk-interactive="true"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: 'var(--radius)',
+              overflow: 'hidden',
+              boxShadow: outline,
+              // Board-level fade is multiplicative with the per-item
+              // opacity. When boardOpacity === 1 the value is identical
+              // to the pre-feature (item-only) opacity, so the no-fade
+              // render path is byte-identical to before this feature
+              // was added.
+              opacity: itemOpacity * boardOpacity,
+              transition:
+                'opacity var(--t-fast) var(--ease-out), box-shadow var(--t-med) var(--ease-out)',
+            }}
+          >
+            {/* Item content fills the whole surface — no header strip. */}
+            <div style={{ width: '100%', height: '100%' }}>{renderContent()}</div>
           </div>
-        </div>
 
-        {/* Floating mini-toolbar — visible only on hover or selection.
+          {/* Floating mini-toolbar — visible only on hover or selection.
             Sits outside the faded content layer so its readability is
             independent of item.opacity. */}
-        <div
-          className="no-drag"
-          data-muraldesk-interactive="true"
-          style={{
-            position: 'absolute',
-            top: 6,
-            right: 6,
-            display: 'flex',
-            gap: 1,
-            padding: 2,
-            // Outrank corner resize handles (zIndex 25, see comment at
-            // L185). Without this the top-right resize handle sits on
-            // top of the rightmost mini-toolbar buttons (delete / fit)
-            // and silently steals their clicks during demos.
-            zIndex: 30,
-            background: 'var(--surface-glass-strong)',
-            border: '1px solid var(--border)',
-            borderRadius: 9,
-            backdropFilter: 'blur(12px) saturate(160%)',
-            WebkitBackdropFilter: 'blur(12px) saturate(160%)',
-            boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
-            opacity: showControls ? 1 : 0,
-            transform: showControls ? 'translateY(0)' : 'translateY(-4px)',
-            pointerEvents: showControls ? 'auto' : 'none',
-            transition: 'opacity var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out)',
-          }}
-          onMouseDown={(e) => e.stopPropagation()}
-        >
-          <IconBtn
-            title={locked ? 'Unlock' : 'Lock'}
-            onClick={() => onUpdate(item.id, { locked: !locked })}
-            highlight={locked}
+          <div
+            className="no-drag"
+            data-muraldesk-interactive="true"
+            style={{
+              position: 'absolute',
+              top: 6,
+              right: 6,
+              display: 'flex',
+              gap: 1,
+              padding: 2,
+              // Outrank corner resize handles (zIndex 25, see comment at
+              // L185). Without this the top-right resize handle sits on
+              // top of the rightmost mini-toolbar buttons (delete / fit)
+              // and silently steals their clicks during demos.
+              zIndex: 30,
+              background: 'var(--surface-glass-strong)',
+              border: '1px solid var(--border)',
+              borderRadius: 9,
+              backdropFilter: 'blur(12px) saturate(160%)',
+              WebkitBackdropFilter: 'blur(12px) saturate(160%)',
+              boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
+              opacity: showControls ? 1 : 0,
+              transform: showControls ? 'translateY(0)' : 'translateY(-4px)',
+              pointerEvents: showControls ? 'auto' : 'none',
+              transition:
+                'opacity var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out)',
+            }}
+            onMouseDown={(e) => e.stopPropagation()}
           >
-            {locked ? '🔒' : '🔓'}
-          </IconBtn>
-          <IconBtn
-            title="Duplicate"
-            onClick={() => onDuplicate && onDuplicate(item.id)}
-          >
-            ⧉
-          </IconBtn>
-          {/* Opacity cycle — applies to all item types. The glyph
+            <IconBtn
+              title={locked ? 'Unlock' : 'Lock'}
+              onClick={() => onUpdate(item.id, { locked: !locked })}
+              highlight={locked}
+            >
+              {locked ? '🔒' : '🔓'}
+            </IconBtn>
+            <IconBtn title="Duplicate" onClick={() => onDuplicate && onDuplicate(item.id)}>
+              ⧉
+            </IconBtn>
+            {/* Opacity cycle — applies to all item types. The glyph
               visually mirrors the current step (●/◕/◐/◔) so users
               can read the level at a glance; the title shows the
               precise percentage and how to advance. */}
-          <IconBtn
-            title={`Opacity ${Math.round(itemOpacity * 100)}% — click to cycle`}
-            onClick={cycleOpacity}
-            highlight={itemOpacity < 1}
-          >
-            {opacityIcon(itemOpacity)}
-          </IconBtn>
-          {/* Fit toggle — image/video only. Highlighted in 'contain'
+            <IconBtn
+              title={`Opacity ${Math.round(itemOpacity * 100)}% — click to cycle`}
+              onClick={cycleOpacity}
+              highlight={itemOpacity < 1}
+            >
+              {opacityIcon(itemOpacity)}
+            </IconBtn>
+            {/* Fit toggle — image/video only. Highlighted in 'contain'
               mode (the non-default state) so the user can see at a
               glance which items are letterboxed. */}
-          {supportsFit && (
-            <IconBtn
-              title={`Fit: ${itemFit} — click to toggle`}
-              onClick={toggleFit}
-              highlight={itemFit === 'contain'}
-            >
-              {itemFit === 'cover' ? '▣' : '▢'}
+            {supportsFit && (
+              <IconBtn
+                title={`Fit: ${itemFit} — click to toggle`}
+                onClick={toggleFit}
+                highlight={itemFit === 'contain'}
+              >
+                {itemFit === 'cover' ? '▣' : '▢'}
+              </IconBtn>
+            )}
+            <IconBtn title="Delete" onClick={() => onRemove(item.id)} danger>
+              ✕
             </IconBtn>
-          )}
-          <IconBtn
-            title="Delete"
-            onClick={() => onRemove(item.id)}
-            danger
-          >
-            ✕
-          </IconBtn>
-        </div>
-
-        {/* Subtle resize affordance — corner glyph that fades in with controls. */}
-        {!locked && (
-          <div
-            aria-hidden
-            style={{
-              position: 'absolute',
-              right: 3,
-              bottom: 1,
-              fontSize: 12,
-              lineHeight: '12px',
-              color: 'rgba(255,255,255,0.5)',
-              userSelect: 'none',
-              pointerEvents: 'none',
-              opacity: showControls ? 0.6 : 0,
-              transition: 'opacity 0.15s',
-              zIndex: 15,
-            }}
-          >
-            ⌟
           </div>
-        )}
-      </div>
-    </Rnd>
-    {guides}
-    {focused && item.type !== 'note' && (
-      <FocusOverlay
-        isElectron={isElectron}
-        onExit={onExitFocus}
-        renderContent={renderContent}
-      />
-    )}
+
+          {/* Subtle resize affordance — corner glyph that fades in with controls. */}
+          {!locked && (
+            <div
+              aria-hidden
+              style={{
+                position: 'absolute',
+                right: 3,
+                bottom: 1,
+                fontSize: 12,
+                lineHeight: '12px',
+                color: 'rgba(255,255,255,0.5)',
+                userSelect: 'none',
+                pointerEvents: 'none',
+                opacity: showControls ? 0.6 : 0,
+                transition: 'opacity 0.15s',
+                zIndex: 15,
+              }}
+            >
+              ⌟
+            </div>
+          )}
+        </div>
+      </Rnd>
+      {guides}
+      {focused && item.type !== 'note' && (
+        <FocusOverlay isElectron={isElectron} onExit={onExitFocus} renderContent={renderContent} />
+      )}
     </>
   )
 }
+
+// Memoized: with ~all props either primitives or referentially-stable
+// callbacks from App/useBoard, a drag or hover on ONE card no longer
+// re-renders every other card on the board. `item` object identity is
+// preserved by useBoard's update path for untouched items, so the
+// default shallow compare is sufficient.
+export default memo(BoardItem)
 
 // Centered, enlarged overlay copy of the card content. Rendered
 // ABOVE the board (z-index 9990 — below the link dialog at 99999
@@ -553,7 +562,10 @@ function FocusOverlay({ isElectron, onExit, renderContent }) {
         <button
           type="button"
           className="no-drag"
-          onClick={(e) => { e.stopPropagation(); onExit && onExit() }}
+          onClick={(e) => {
+            e.stopPropagation()
+            onExit && onExit()
+          }}
           onMouseDown={(e) => e.stopPropagation()}
           title="Exit Focus (Esc)"
           aria-label="Exit Focus mode"
@@ -585,19 +597,22 @@ function IconBtn({ children, onClick, title, highlight, danger }) {
   // toolbar pills use — that way light mode shows a black-on-white
   // tint instead of the previous hardcoded white-on-white (invisible).
   const bg = danger
-    ? (hov ? 'var(--danger)' : 'var(--danger-soft)')
+    ? hov
+      ? 'var(--danger)'
+      : 'var(--danger-soft)'
     : highlight
       ? 'var(--accent)'
-      : (hov ? 'var(--btn-hover-strong)' : 'var(--btn-idle)')
-  const color = danger
-    ? '#fff'
-    : highlight
-      ? '#fff'
-      : (hov ? 'var(--text)' : 'var(--text-muted)')
+      : hov
+        ? 'var(--btn-hover-strong)'
+        : 'var(--btn-idle)'
+  const color = danger ? '#fff' : highlight ? '#fff' : hov ? 'var(--text)' : 'var(--text-muted)'
   return (
     <button
       type="button"
-      onClick={(e) => { e.stopPropagation(); onClick && onClick(e) }}
+      onClick={(e) => {
+        e.stopPropagation()
+        onClick && onClick(e)
+      }}
       onMouseDown={(e) => e.stopPropagation()}
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => setHov(false)}

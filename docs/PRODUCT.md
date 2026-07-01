@@ -6,7 +6,7 @@ A short, honest statement of what muraldesk is, who it's for, and where its limi
 
 ## Vision
 
-A quiet, local-first **mural layer** for the desktop. References, inspiration, and ambient media live on a transparent overlay that floats *next to* the work — not on top of it, not in another tab, not in another app to alt-tab into.
+A quiet, local-first **mural layer** for the desktop. References, inspiration, and ambient media live on a transparent overlay that floats _next to_ the work — not on top of it, not in another tab, not in another app to alt-tab into.
 
 The product succeeds when users stop noticing it's there and just glance at it.
 
@@ -55,7 +55,7 @@ Three components do the heavy lifting:
 - **Truly transparent + click-through, cross-platform.** Not a fake-transparent opaque window. Real OS-level transparency, plus a renderer-side hit-test that flips `setIgnoreMouseEvents` per cursor position. Same behavior on Windows, macOS, and Linux.
 - **Local-first without compromise.** No accounts, no telemetry. Cross-machine portability is solved by an explicit single-file backup, not by a cloud.
 - **Ambient-first UX.** Hover-only mini-toolbars, opacity sliders, looping muted videos by default, an Interact toggle on embeds. Designed to fade into the background.
-- **Strict link safety.** Per-provider host allow-lists, strict ID/slug regex for every embed, protocol whitelist (`http(s)` only) enforced on paste *and* on import.
+- **Strict link safety.** Per-provider host allow-lists, strict ID/slug regex for every embed, protocol whitelist (`http(s)` only) enforced on paste _and_ on import.
 - **Tiny.** ~80 KB gzipped renderer; three runtime dependencies (`react`, `react-dom`, `react-rnd`).
 - **Runs as both a desktop app and a PWA.** Same board, same shortcuts, same files.
 
@@ -79,7 +79,7 @@ Three components do the heavy lifting:
 
 ## Current limitations
 
-- **Not a full wallpaper engine.** The overlay is a transparent window drawn *on top of* the desktop, not a true OS shell layer drawn *under* desktop icons.
+- **Not a full wallpaper engine.** The overlay is a transparent window drawn _on top of_ the desktop, not a true OS shell layer drawn _under_ desktop icons.
 - **Multi-monitor is single-window.** Current-display and all-displays modes ship today; **independent boards per monitor are not available yet** — that's roadmap.
 - **Windows installer is unsigned**, so SmartScreen warns first-time users.
 - **Electron desktop must be tested on a real desktop OS** (Windows, macOS, or Linux). The web / PWA build runs in any modern browser.

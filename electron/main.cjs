@@ -88,6 +88,11 @@ const DEFAULT_STARTUP = Object.freeze({
   launchOnStartup: false,
   startMinimized: false,
   startInDesktopMode: false,
+  // Auto-update check against GitHub Releases. Defaults ON so users get
+  // fixes, but exposed as a tray toggle because muraldesk otherwise makes
+  // zero network requests on the user's behalf — anyone who wants a
+  // fully-quiet build can switch it off and the preference persists.
+  autoUpdate: true,
 })
 
 let startupSettings = { ...DEFAULT_STARTUP }
@@ -106,15 +111,20 @@ function loadStartupSettings() {
     // item). Falling back to the default is safer and consistent
     // with the spec's "store preferences safely" requirement.
     return {
-      launchOnStartup: typeof parsed.launchOnStartup === 'boolean'
-        ? parsed.launchOnStartup
-        : DEFAULT_STARTUP.launchOnStartup,
-      startMinimized: typeof parsed.startMinimized === 'boolean'
-        ? parsed.startMinimized
-        : DEFAULT_STARTUP.startMinimized,
-      startInDesktopMode: typeof parsed.startInDesktopMode === 'boolean'
-        ? parsed.startInDesktopMode
-        : DEFAULT_STARTUP.startInDesktopMode,
+      launchOnStartup:
+        typeof parsed.launchOnStartup === 'boolean'
+          ? parsed.launchOnStartup
+          : DEFAULT_STARTUP.launchOnStartup,
+      startMinimized:
+        typeof parsed.startMinimized === 'boolean'
+          ? parsed.startMinimized
+          : DEFAULT_STARTUP.startMinimized,
+      startInDesktopMode:
+        typeof parsed.startInDesktopMode === 'boolean'
+          ? parsed.startInDesktopMode
+          : DEFAULT_STARTUP.startInDesktopMode,
+      autoUpdate:
+        typeof parsed.autoUpdate === 'boolean' ? parsed.autoUpdate : DEFAULT_STARTUP.autoUpdate,
     }
   } catch {
     return { ...DEFAULT_STARTUP }
@@ -174,7 +184,10 @@ function applyStartupPatch(patch) {
   if (!patch || typeof patch !== 'object') return startupSettings
   const next = { ...startupSettings }
   let changed = false
-  if (typeof patch.launchOnStartup === 'boolean' && patch.launchOnStartup !== next.launchOnStartup) {
+  if (
+    typeof patch.launchOnStartup === 'boolean' &&
+    patch.launchOnStartup !== next.launchOnStartup
+  ) {
     next.launchOnStartup = patch.launchOnStartup
     changed = true
   }
@@ -182,8 +195,15 @@ function applyStartupPatch(patch) {
     next.startMinimized = patch.startMinimized
     changed = true
   }
-  if (typeof patch.startInDesktopMode === 'boolean' && patch.startInDesktopMode !== next.startInDesktopMode) {
+  if (
+    typeof patch.startInDesktopMode === 'boolean' &&
+    patch.startInDesktopMode !== next.startInDesktopMode
+  ) {
     next.startInDesktopMode = patch.startInDesktopMode
+    changed = true
+  }
+  if (typeof patch.autoUpdate === 'boolean' && patch.autoUpdate !== next.autoUpdate) {
+    next.autoUpdate = patch.autoUpdate
     changed = true
   }
   if (!changed) return startupSettings
@@ -192,10 +212,53 @@ function applyStartupPatch(patch) {
   if (typeof patch.launchOnStartup === 'boolean') {
     applyLoginItemSettings(next.launchOnStartup)
   }
+  // Turning the update check ON mid-session runs one immediately so the
+  // user doesn't have to relaunch to pick up a pending release.
+  if (patch.autoUpdate === true) {
+    checkForUpdates()
+  }
   if (typeof trayMenuRefresh === 'function') {
-    try { trayMenuRefresh() } catch { /* tray gone; ignore */ }
+    try {
+      trayMenuRefresh()
+    } catch {
+      /* tray gone; ignore */
+    }
   }
   return startupSettings
+}
+
+// ---- Auto-update ------------------------------------------------------------
+//
+// electron-updater against the GitHub Releases feed (see `build.publish`
+// in package.json). Behavior:
+//   - Packaged builds only. Dev has no app-update.yml and would just
+//     error; the isDev gate keeps `npm run dev:desktop` quiet.
+//   - Gated on the persisted `autoUpdate` startup setting (tray toggle),
+//     so users who want a fully-offline app can switch it off — this is
+//     the ONLY network request muraldesk ever initiates on its own.
+//   - checkForUpdatesAndNotify downloads in the background, shows an OS
+//     notification when ready, and installs on next quit. No forced
+//     restarts, no interruption of the overlay.
+//   - Entirely best-effort: offline, rate-limited, or missing-release
+//     failures are logged and ignored; the app never blocks on it.
+function checkForUpdates() {
+  if (isDev) return
+  if (!startupSettings.autoUpdate) return
+  try {
+    // Lazy require so a corrupted/missing optional module can never
+    // break app startup — worst case updates are skipped.
+    const { autoUpdater } = require('electron-updater')
+    autoUpdater.autoDownload = true
+    autoUpdater.autoInstallOnAppQuit = true
+    autoUpdater.on('error', (err) => {
+      console.warn('muraldesk: update check failed.', err?.message || err)
+    })
+    autoUpdater.checkForUpdatesAndNotify().catch((err) => {
+      console.warn('muraldesk: update check failed.', err?.message || err)
+    })
+  } catch (err) {
+    console.warn('muraldesk: auto-updater unavailable.', err?.message || err)
+  }
 }
 
 // ---- Window state persistence ----------------------------------------------
@@ -350,7 +413,11 @@ function createWindow() {
   // a guard that the user has already overridden.
   win.once('ready-to-show', () => {
     if (startupSettings.startInDesktopMode) {
-      try { enterOverlayDisplay(win) } catch { /* ignore */ }
+      try {
+        enterOverlayDisplay(win)
+      } catch {
+        /* ignore */
+      }
     }
     const startHidden = startupSettings.startMinimized && !!tray
     if (startHidden) {
@@ -466,7 +533,11 @@ function createWindow() {
   })()
   win.webContents.on('will-navigate', (event, url) => {
     let origin = ''
-    try { origin = new URL(url).origin } catch { /* ignore */ }
+    try {
+      origin = new URL(url).origin
+    } catch {
+      /* ignore */
+    }
     const allowed = isDev && origin === devOrigin
     if (!allowed) {
       event.preventDefault()
@@ -566,7 +637,11 @@ function emitOverlayChanged(win, on) {
   // builds and assigns a small Menu template — and runs only when
   // overlay state actually flips.
   if (typeof trayMenuRefresh === 'function') {
-    try { trayMenuRefresh() } catch { /* tray was destroyed mid-flip; ignore */ }
+    try {
+      trayMenuRefresh()
+    } catch {
+      /* tray was destroyed mid-flip; ignore */
+    }
   }
 }
 
@@ -589,7 +664,10 @@ function computeOverlayBounds(win, mode) {
   if (mode === 'all') {
     const displays = screen.getAllDisplays()
     if (!displays || displays.length === 0) return null
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+    let minX = Infinity,
+      minY = Infinity,
+      maxX = -Infinity,
+      maxY = -Infinity
     for (const d of displays) {
       const b = d.bounds
       if (b.x < minX) minX = b.x
@@ -613,7 +691,9 @@ function enterOverlayDisplay(win) {
   // getNormalBounds returns the underlying restore rect if maximized;
   // fall back to the regular bounds otherwise.
   prevWindowBounds = prevMaximized
-    ? (typeof win.getNormalBounds === 'function' ? win.getNormalBounds() : win.getBounds())
+    ? typeof win.getNormalBounds === 'function'
+      ? win.getNormalBounds()
+      : win.getBounds()
     : win.getBounds()
   // Compute the target overlay rect from the current displayMode mirror
   // (set by the renderer on launch and on every Toolbar toggle via the
@@ -770,9 +850,7 @@ ipcMain.handle('window:set-ignore-mouse-events', (event, ignore, opts) => {
   if (!win || win.isDestroyed()) return false
   // Only honor the documented `forward` flag; reject arbitrary objects
   // so a misbehaving renderer can't smuggle unexpected options through.
-  const safeOpts = opts && typeof opts === 'object' && opts.forward
-    ? { forward: true }
-    : undefined
+  const safeOpts = opts && typeof opts === 'object' && opts.forward ? { forward: true } : undefined
   win.setIgnoreMouseEvents(!!ignore, safeOpts)
   return true
 })
@@ -906,6 +984,18 @@ function buildTrayMenu() {
             applyStartupPatch({ startInDesktopMode: !!menuItem.checked })
           },
         },
+        {
+          // The only self-initiated network request in the app — kept
+          // user-controllable so a fully-offline muraldesk stays possible.
+          // Dev builds can't update (no packaged feed), so show why.
+          label: isDev ? 'Check for updates (packaged builds only)' : 'Check for updates',
+          type: 'checkbox',
+          checked: !!startupSettings.autoUpdate,
+          enabled: !isDev,
+          click: (menuItem) => {
+            applyStartupPatch({ autoUpdate: !!menuItem.checked })
+          },
+        },
       ],
     },
     { type: 'separator' },
@@ -942,7 +1032,11 @@ function createTray() {
     image = null
   }
   if (!image || image.isEmpty()) {
-    console.warn('muraldesk: tray icon missing or empty at', iconPath, '— tray disabled, close button will quit normally.')
+    console.warn(
+      'muraldesk: tray icon missing or empty at',
+      iconPath,
+      '— tray disabled, close button will quit normally.',
+    )
     return null
   }
 
@@ -955,7 +1049,11 @@ function createTray() {
   // call it without needing a reference to `t`.
   trayMenuRefresh = () => {
     if (t.isDestroyed && t.isDestroyed()) return
-    try { t.setContextMenu(buildTrayMenu()) } catch { /* tray gone; ignore */ }
+    try {
+      t.setContextMenu(buildTrayMenu())
+    } catch {
+      /* tray gone; ignore */
+    }
   }
 
   // Single-click on tray (Windows / Linux convention) toggles visibility.
@@ -1037,6 +1135,9 @@ app.whenReady().then(() => {
     console.warn('muraldesk: could not create system tray.', err)
     tray = null
   }
+  // One update check per launch (packaged builds, user-toggleable —
+  // see checkForUpdates). Never blocks startup.
+  checkForUpdates()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
       createWindow()
@@ -1078,7 +1179,11 @@ app.on('will-quit', () => {
   // tray icon during shutdown. Setting it to null also makes any
   // late-firing close events fall through to default behavior.
   if (tray) {
-    try { tray.destroy() } catch { /* ignore */ }
+    try {
+      tray.destroy()
+    } catch {
+      /* ignore */
+    }
     tray = null
   }
   trayMenuRefresh = null

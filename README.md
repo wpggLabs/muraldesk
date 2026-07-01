@@ -46,7 +46,7 @@ It also runs as a clean **Progressive Web App** in any modern browser. Same boar
 
 Visual references end up scattered across browser tabs, screenshot folders, second monitors parked on Pinterest, and Slack DMs to yourself.
 
-muraldesk gives them one quiet wall — pinned *next to* the work, not on top of it. No account, no cloud, no analytics.
+muraldesk gives them one quiet wall — pinned _next to_ the work, not on top of it. No account, no cloud, no analytics.
 
 ---
 
@@ -62,6 +62,8 @@ The hosted web app is the full board experience (images, videos, notes, links, s
 2. Run it. The installer is **unsigned**, so Windows SmartScreen may warn on first launch — click **More info → Run anyway**.
 3. Launch muraldesk from the Start menu.
 
+The desktop app **keeps itself up to date**: it checks GitHub Releases on launch, downloads new versions in the background, and installs on quit. This is the only network request muraldesk makes on its own — turn it off any time via the tray's _Startup → Check for updates_ toggle.
+
 Each release is built automatically from a version tag (see [Releasing](#releasing)). On macOS / Linux? Build it yourself with [`npm run build:desktop`](#run-locally).
 
 ---
@@ -69,12 +71,14 @@ Each release is built automatically from a version tag (see [Releasing](#releasi
 ## Core features
 
 ### Desktop overlay
+
 - Transparent, frameless Electron window — only the cards are drawn.
 - Empty regions click through to the apps underneath.
 - System tray with Show / Toggle Desktop Mode / Quit.
 - Toolbar is **always compact in Electron** (single clean row at any width — Image · Video · Note · Link · Sample · More · Desktop · Min · Close), with a **More** menu holding every advanced action. The web/PWA build keeps the full inline pill row above 1500 px and collapses to the same compact layout below it.
 
 ### Mural objects
+
 - **Images** — local files or direct URLs.
 - **Videos** — local files or direct URLs, silent looping by default with hover controls.
 - **Notes** — editable text cards with a small color palette.
@@ -82,19 +86,23 @@ Each release is built automatically from a version tag (see [Releasing](#releasi
 - Per-card **hover-only** controls: opacity · fit (cover / contain) · lock · duplicate · delete.
 - **Tidy** shelf-packs every card into a clean grid inside the viewport.
 - **Undo / redo** (`Ctrl/Cmd + Z` · `Ctrl/Cmd + Shift + Z`) for moves, resizes, styling, note edits, and Tidy.
+- **Arrow-key nudge** moves the selected card 1 px (Shift = 16 px) for precise placement.
 - **Focus mode** centers and enlarges a card with a dimmed backdrop. `Esc` to exit.
 - Snap guides while dragging, with a soft 24 px grid.
 - Board opacity, theme, and accent controls in the toolbar.
 
 ### Smart embeds
+
 A single Add-Link input becomes the right card based on the URL — no source picker, no manual toggles. Embeds support an **Interact** toggle so playable cards (YouTube, Spotify, CodePen, etc.) can be left ambient or activated on demand.
 
 ### Local-first storage
+
 - **No account. No backend. No cloud.**
 - Layout in `localStorage`, media blobs in IndexedDB.
 - Per-origin, per-profile — your board never leaves the device unless you export it.
 
 ### Backup & export
+
 - One-click **Backup** writes a single portable `.muraldesk.json` file (layout + base64-inlined media).
 - **Layout-only Export** for quick sharing without media.
 - **Import** auto-detects which of the two formats it's reading and re-sanitizes link URLs on the way in.
@@ -112,30 +120,30 @@ The Electron build is where muraldesk earns its name.
 
 ### Multi-monitor support
 
-| Capability | Status |
-|---|---|
-| Move muraldesk to any monitor (drag the window) | ✅ Available |
-| Cover the **current** monitor as a transparent mural layer | ✅ Available |
-| Span **all displays** as one big mural canvas | ✅ Available (Display toggle in Desktop Mode) |
-| Separate **independent boards per monitor** | ⏳ Not available yet — see [Roadmap](#roadmap) |
+| Capability                                                 | Status                                         |
+| ---------------------------------------------------------- | ---------------------------------------------- |
+| Move muraldesk to any monitor (drag the window)            | ✅ Available                                   |
+| Cover the **current** monitor as a transparent mural layer | ✅ Available                                   |
+| Span **all displays** as one big mural canvas              | ✅ Available (Display toggle in Desktop Mode)  |
+| Separate **independent boards per monitor**                | ⏳ Not available yet — see [Roadmap](#roadmap) |
 
-Drag the window to whichever monitor you want, then press `Ctrl/Cmd + Shift + D` to make it cover that screen. The **Display** toggle in the toolbar switches between *current display* and *all displays* and is remembered between launches.
+Drag the window to whichever monitor you want, then press `Ctrl/Cmd + Shift + D` to make it cover that screen. The **Display** toggle in the toolbar switches between _current display_ and _all displays_ and is remembered between launches.
 
 ---
 
 ## Smart link behavior
 
-| Pasted URL | Becomes |
-|---|---|
-| YouTube video | Embedded player |
-| Vimeo video | Embedded player |
-| SoundCloud track | Embedded widget |
-| Spotify track / album / playlist | Embedded widget |
-| CodePen pen | Embedded pen |
-| Direct image URL (`.png` `.jpg` `.gif` `.webp` `.svg`) | Image card |
-| Direct video URL (`.mp4` `.webm` `.mov` `.ogg`) | Looping video card |
-| Any other normal `http(s)` website | Favicon + title web link card |
-| `javascript:` / `data:` / `file:` / other unsafe URL | Blocked — no card created |
+| Pasted URL                                             | Becomes                       |
+| ------------------------------------------------------ | ----------------------------- |
+| YouTube video                                          | Embedded player               |
+| Vimeo video                                            | Embedded player               |
+| SoundCloud track                                       | Embedded widget               |
+| Spotify track / album / playlist                       | Embedded widget               |
+| CodePen pen                                            | Embedded pen                  |
+| Direct image URL (`.png` `.jpg` `.gif` `.webp` `.svg`) | Image card                    |
+| Direct video URL (`.mp4` `.webm` `.mov` `.ogg`)        | Looping video card            |
+| Any other normal `http(s)` website                     | Favicon + title web link card |
+| `javascript:` / `data:` / `file:` / other unsafe URL   | Blocked — no card created     |
 
 Anything that isn't `http:` or `https:` is stripped before a card is ever created — both on paste and on backup import.
 
@@ -153,14 +161,14 @@ Anything that isn't `http:` or `https:` is stripped before a card is ever create
 
 ## Tech stack
 
-| Layer | Choice |
-|---|---|
-| Renderer | React 18 · Vite 5 |
-| Drag / resize | `react-rnd` |
-| Desktop shell | Electron 31 |
-| Packaging | electron-builder 25 (NSIS Windows installer) |
-| Persistence | `localStorage` (layout) · IndexedDB (media blobs) |
-| PWA | Hand-rolled `manifest.webmanifest` + service worker |
+| Layer         | Choice                                              |
+| ------------- | --------------------------------------------------- |
+| Renderer      | React 18 · Vite 5                                   |
+| Drag / resize | `react-rnd`                                         |
+| Desktop shell | Electron 31                                         |
+| Packaging     | electron-builder 25 (NSIS Windows installer)        |
+| Persistence   | `localStorage` (layout) · IndexedDB (media blobs)   |
+| PWA           | Hand-rolled `manifest.webmanifest` + service worker |
 
 No backend. No auth. No analytics. No telemetry.
 
@@ -251,9 +259,9 @@ Windows installer and uploads `muraldesk-Setup-<version>.exe` to the matching
 
 ## Current limitations
 
-- **Not a full wallpaper engine.** The overlay is a transparent window drawn *on top of* the desktop, not a true OS wallpaper layer drawn *under* desktop icons.
+- **Not a full wallpaper engine.** The overlay is a transparent window drawn _on top of_ the desktop, not a true OS wallpaper layer drawn _under_ desktop icons.
 - **Multi-monitor is single-window.** Current-display and all-display overlays work today; **separate independent boards per monitor are not available yet**.
-- **Unsigned Windows installer.** First-time launchers see a SmartScreen warning and have to click *More info → Run anyway*. Code signing requires a paid certificate.
+- **Unsigned Windows installer.** First-time launchers see a SmartScreen warning and have to click _More info → Run anyway_. Code signing requires a paid certificate.
 - **Desktop builds need a real desktop OS.** Use Windows, macOS, or Linux for `dev:desktop` and `build:desktop`.
 - **No cloud sync, by design.** Backup is a manual, explicit step.
 - **Web-version media is per-browser-profile.** IndexedDB is per-origin / per-profile. Use Backup to move between browsers.
@@ -270,7 +278,7 @@ Windows installer and uploads `muraldesk-Setup-<version>.exe` to the matching
 - More embed providers
 - Template boards
 - Wallpaper-layer experiments (Windows-first, exploratory)
-- Optional sync / sharing — *later, and strictly opt-in*; the app stays local-first by default
+- Optional sync / sharing — _later, and strictly opt-in_; the app stays local-first by default
 
 See [`docs/ROADMAP.md`](docs/ROADMAP.md) for detail.
 

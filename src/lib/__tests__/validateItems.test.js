@@ -10,7 +10,14 @@ describe('normalizeItem', () => {
   })
 
   it('falls back to defaults for non-finite geometry (NaN / Infinity / undefined)', () => {
-    const n = normalizeItem({ id: 'a', type: 'note', x: NaN, y: Infinity, width: 'x', height: undefined })
+    const n = normalizeItem({
+      id: 'a',
+      type: 'note',
+      x: NaN,
+      y: Infinity,
+      width: 'x',
+      height: undefined,
+    })
     expect(n.x).toBe(40) // NaN → default x
     expect(Number.isFinite(n.y)).toBe(true) // Infinity → clamped to MAX_COORD
     expect(n.width).toBe(280) // 'x' → NaN → default width
@@ -33,8 +40,24 @@ describe('normalizeItem', () => {
   })
 
   it('preserves valid items and extra fields', () => {
-    const n = normalizeItem({ id: 'a', type: 'link', x: 10, y: 20, width: 300, height: 200, url: 'https://x.com' })
-    expect(n).toMatchObject({ id: 'a', type: 'link', x: 10, y: 20, width: 300, height: 200, url: 'https://x.com' })
+    const n = normalizeItem({
+      id: 'a',
+      type: 'link',
+      x: 10,
+      y: 20,
+      width: 300,
+      height: 200,
+      url: 'https://x.com',
+    })
+    expect(n).toMatchObject({
+      id: 'a',
+      type: 'link',
+      x: 10,
+      y: 20,
+      width: 300,
+      height: 200,
+      url: 'https://x.com',
+    })
   })
 })
 

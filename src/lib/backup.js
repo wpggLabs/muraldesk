@@ -133,13 +133,25 @@ export async function buildBackup(items) {
       continue
     }
     if (blob.size > MAX_BLOB_BYTES) {
-      skipped.push({ id: it.id, label: it.label, type: it.type, size: blob.size, reason: 'too-large' })
+      skipped.push({
+        id: it.id,
+        label: it.label,
+        type: it.type,
+        size: blob.size,
+        reason: 'too-large',
+      })
       const { mediaId, ...rest } = it
       outItems.push(rest)
       continue
     }
     if (totalBytes + blob.size > MAX_TOTAL_BYTES) {
-      skipped.push({ id: it.id, label: it.label, type: it.type, size: blob.size, reason: 'cap-reached' })
+      skipped.push({
+        id: it.id,
+        label: it.label,
+        type: it.type,
+        size: blob.size,
+        reason: 'cap-reached',
+      })
       const { mediaId, ...rest } = it
       outItems.push(rest)
       continue
@@ -149,7 +161,13 @@ export async function buildBackup(items) {
     try {
       data = await blobToBase64(blob)
     } catch (err) {
-      skipped.push({ id: it.id, label: it.label, type: it.type, size: blob.size, reason: 'unreadable' })
+      skipped.push({
+        id: it.id,
+        label: it.label,
+        type: it.type,
+        size: blob.size,
+        reason: 'unreadable',
+      })
       const { mediaId, ...rest } = it
       outItems.push(rest)
       continue
@@ -197,9 +215,7 @@ export async function restoreBackup(payload) {
     throw new Error('Backup is missing its items list.')
   }
   const media = payload.media && typeof payload.media === 'object' ? payload.media : {}
-  const referenced = new Set(
-    payload.items.map((it) => it && it.mediaId).filter(Boolean)
-  )
+  const referenced = new Set(payload.items.map((it) => it && it.mediaId).filter(Boolean))
 
   let restored = 0
   let mediaFailures = 0

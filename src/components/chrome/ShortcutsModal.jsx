@@ -88,7 +88,14 @@ export default function ShortcutsModal({ open, onClose, isElectron = false }) {
           animation: 'muraldesk-dialog-in 220ms var(--ease-out) both',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
           <div>
             <div style={{ fontWeight: 600, fontSize: 15, letterSpacing: -0.1, marginBottom: 4 }}>
               Keyboard shortcuts
@@ -123,6 +130,7 @@ export default function ShortcutsModal({ open, onClose, isElectron = false }) {
         <Section title="Universal">
           <Row keys={['Esc']} desc="Deselect / exit Desktop Mode / close dialog" />
           <Row keys={['Delete']} alt={['Backspace']} desc="Remove the selected card" />
+          <Row keys={['←', '↑', '↓', '→']} desc="Nudge the selected card 1 px (Shift = 16 px)" />
           <Row keys={[modKey(), 'Z']} desc="Undo (move / resize / style / note / Tidy)" />
           <Row keys={[modKey(), 'Shift', 'Z']} desc="Redo" />
           <Row keys={[modKey(), 'Shift', 'F']} desc="Toggle browser fullscreen" />
@@ -151,9 +159,9 @@ export default function ShortcutsModal({ open, onClose, isElectron = false }) {
               borderRadius: 'var(--radius-sm)',
             }}
           >
-            The desktop build adds shortcuts for Desktop Canvas Mode, the
-            toolbar override, and quick-add for notes, images, videos, and
-            links — all using <Mono>Ctrl/Cmd&nbsp;+&nbsp;Shift&nbsp;+&nbsp;letter</Mono>.
+            The desktop build adds shortcuts for Desktop Canvas Mode, the toolbar override, and
+            quick-add for notes, images, videos, and links — all using{' '}
+            <Mono>Ctrl/Cmd&nbsp;+&nbsp;Shift&nbsp;+&nbsp;letter</Mono>.
           </div>
         )}
       </div>
@@ -185,9 +193,7 @@ function Section({ title, children }) {
       >
         {title}
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        {children}
-      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>{children}</div>
     </div>
   )
 }

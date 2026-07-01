@@ -89,7 +89,7 @@ Produces `release/win-unpacked/muraldesk.exe` only.
 2. Double-click to install. Accept SmartScreen (see below).
 3. Launch from the Start menu — confirm the branded icon shows up.
 4. Smoke-test the regression checklist: Sample → Tidy → drag → smart embed → Desktop Mode → click-through → Backup → relaunch.
-5. Uninstall via *Settings → Apps* and confirm the uninstaller cleans up cleanly.
+5. Uninstall via _Settings → Apps_ and confirm the uninstaller cleans up cleanly.
 
 ---
 
@@ -123,7 +123,7 @@ Before publishing a release:
   - [ ] Smart embed paste → correct card type per provider.
   - [ ] Unsafe URL (`javascript:alert(1)`) → silently rejected.
   - [ ] Backup → Clear → Import → board restored bit-identical.
-  - [ ] Close window → hides to tray. Tray *Show* → window returns.
+  - [ ] Close window → hides to tray. Tray _Show_ → window returns.
   - [ ] `Ctrl/Cmd + Shift + D` → Desktop Mode covers current display; toolbar tucks to top reveal-zone; toggle off restores prior bounds.
   - [ ] Display toggle **All** → overlay spans every monitor.
 - [ ] README screenshot links resolve (no 404s in the rendered README on GitHub).

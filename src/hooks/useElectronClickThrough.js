@@ -8,8 +8,7 @@ import { useEffect, useRef } from 'react'
 //   .muraldesk-card-rnd           → react-rnd's outer wrapper for each
 //                                   pinned card (set via Rnd's
 //                                   `className` prop in BoardItem)
-const INTERACTIVE_SELECTOR =
-  '[data-muraldesk-interactive], .muraldesk-card-rnd'
+const INTERACTIVE_SELECTOR = '[data-muraldesk-interactive], .muraldesk-card-rnd'
 
 /**
  * In the Electron transparent-overlay build, ask the main process to
@@ -68,10 +67,7 @@ export function useElectronClickThrough(isElectron) {
       try {
         // forward:true while ignoring keeps mousemove events flowing
         // so we can detect the cursor entering an interactive zone.
-        bridge.setIgnoreMouseEvents(
-          nextIgnore,
-          nextIgnore ? { forward: true } : undefined,
-        )
+        bridge.setIgnoreMouseEvents(nextIgnore, nextIgnore ? { forward: true } : undefined)
       } catch {
         // Bridge call failed (e.g. main process unreachable). Stay in
         // whatever state the window was in; don't crash the renderer.
@@ -102,26 +98,30 @@ export function useElectronClickThrough(isElectron) {
       if (typeof bridge.getCursorPositionInWindow !== 'function') return
       if (cursorRequestPending) return
       cursorRequestPending = true
-      bridge.getCursorPositionInWindow().then((pos) => {
-        if (cancelled) return
-        if (
-          pos &&
-          typeof pos.x === 'number' &&
-          typeof pos.y === 'number' &&
-          pos.x >= 0 &&
-          pos.y >= 0 &&
-          pos.x < window.innerWidth &&
-          pos.y < window.innerHeight
-        ) {
-          runHitTestAt(pos.x, pos.y)
-        } else {
-          applyIgnore(true)
-        }
-      }).catch(() => {
-        if (!cancelled) applyIgnore(true)
-      }).finally(() => {
-        cursorRequestPending = false
-      })
+      bridge
+        .getCursorPositionInWindow()
+        .then((pos) => {
+          if (cancelled) return
+          if (
+            pos &&
+            typeof pos.x === 'number' &&
+            typeof pos.y === 'number' &&
+            pos.x >= 0 &&
+            pos.y >= 0 &&
+            pos.x < window.innerWidth &&
+            pos.y < window.innerHeight
+          ) {
+            runHitTestAt(pos.x, pos.y)
+          } else {
+            applyIgnore(true)
+          }
+        })
+        .catch(() => {
+          if (!cancelled) applyIgnore(true)
+        })
+        .finally(() => {
+          cursorRequestPending = false
+        })
     }
 
     if (typeof bridge.getCursorPositionInWindow === 'function') {
@@ -184,7 +184,11 @@ export function useElectronClickThrough(isElectron) {
         forceInteractiveTokens.add(token)
         applyIgnore(false)
         if (typeof bridge.focusWindow === 'function') {
-          try { bridge.focusWindow() } catch { /* ignore */ }
+          try {
+            bridge.focusWindow()
+          } catch {
+            /* ignore */
+          }
         }
         return
       }

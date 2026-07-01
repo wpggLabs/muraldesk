@@ -17,7 +17,11 @@ function noteTextColor(bg) {
   const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(bg.trim())
   if (!m) return 'var(--note-text-default)'
   let hex = m[1]
-  if (hex.length === 3) hex = hex.split('').map((c) => c + c).join('')
+  if (hex.length === 3)
+    hex = hex
+      .split('')
+      .map((c) => c + c)
+      .join('')
   const n = parseInt(hex, 16)
   const r = (n >> 16) & 0xff
   const g = (n >> 8) & 0xff
@@ -40,9 +44,11 @@ export default function NoteCard({ item, onUpdate, hovered }) {
   function forceElectronInteractive(active) {
     if (typeof window === 'undefined') return
     const token = interactiveTokenRef.current
-    window.dispatchEvent(new CustomEvent('muraldesk:force-interactive', {
-      detail: { active, token },
-    }))
+    window.dispatchEvent(
+      new CustomEvent('muraldesk:force-interactive', {
+        detail: { active, token },
+      }),
+    )
     if (!active) return
     try {
       window.muraldesk?.setIgnoreMouseEvents?.(false)

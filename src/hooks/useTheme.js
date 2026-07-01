@@ -79,9 +79,7 @@ export function useTheme() {
     }
   }, [])
 
-  const effectiveMode = theme.mode === 'system'
-    ? (systemDark ? 'dark' : 'light')
-    : theme.mode
+  const effectiveMode = theme.mode === 'system' ? (systemDark ? 'dark' : 'light') : theme.mode
 
   // Apply data-theme + data-accent on <html> SYNCHRONOUSLY before paint
   // (useLayoutEffect, not useEffect) so users with a non-default saved

@@ -1,6 +1,6 @@
 # muraldesk — Roadmap
 
-The roadmap is intentionally short. muraldesk's value is in being a quiet, local-first mural layer; growth means more *muralness*, not more app surface.
+The roadmap is intentionally short. muraldesk's value is in being a quiet, local-first mural layer; growth means more _muralness_, not more app surface.
 
 Items are grouped by intent, not by sprint. Anything not listed here is explicitly out of scope.
 
@@ -10,7 +10,7 @@ Items are grouped by intent, not by sprint. Anything not listed here is explicit
 
 - **Per-monitor overlay windows / independent boards per monitor.**
   Today: one muraldesk window. Drag it to a monitor and it covers that monitor; the **All** display mode spans every monitor as one big canvas.
-  Goal: run a *separate* muraldesk board on each monitor (e.g. references on monitor 1, todo on monitor 2) with independent state and persistence per display.
+  Goal: run a _separate_ muraldesk board on each monitor (e.g. references on monitor 1, todo on monitor 2) with independent state and persistence per display.
 
 - **Drag-and-drop ingestion.**
   Drop image / video files or URL chunks anywhere on the canvas to add them, instead of going through the toolbar.
@@ -19,7 +19,7 @@ Items are grouped by intent, not by sprint. Anything not listed here is explicit
   Smart alignment guides while dragging (already partial), distribute / equalize spacing, group selection.
 
 - **Startup options + tray polish.**
-  Launch-on-startup with explicit *start in tray* and *start in Desktop Mode* flags; richer tray menu (recent boards, quick toggles).
+  Launch-on-startup with explicit _start in tray_ and _start in Desktop Mode_ flags; richer tray menu (recent boards, quick toggles).
 
 ---
 
@@ -38,7 +38,7 @@ Items are grouped by intent, not by sprint. Anything not listed here is explicit
 ## Exploratory (research, not commitments)
 
 - **Wallpaper-layer experiments — Windows-first.**
-  Investigate drawing the mural *under* desktop icons rather than as a transparent overlay on top, à la Wallpaper Engine. This is a real OS-shell-integration project, not a small change. Listed as exploratory, not promised.
+  Investigate drawing the mural _under_ desktop icons rather than as a transparent overlay on top, à la Wallpaper Engine. This is a real OS-shell-integration project, not a small change. Listed as exploratory, not promised.
 
 - **Stylus / pen-friendly note input** for tablet PCs.
 
@@ -70,4 +70,4 @@ These are intentional non-goals — saying no preserves the product:
 
 ## How to suggest something
 
-Open an issue with the use case first, the proposed change second. The bar is high: does it make muraldesk *more* of a quiet local-first mural layer, or does it pull it toward being a generic productivity app? The former gets considered; the latter doesn't.
+Open an issue with the use case first, the proposed change second. The bar is high: does it make muraldesk _more_ of a quiet local-first mural layer, or does it pull it toward being a generic productivity app? The former gets considered; the latter doesn't.

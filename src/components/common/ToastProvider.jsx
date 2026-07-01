@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 // In-app notification + confirmation system, replacing the native
 // alert() / confirm() dialogs (which ignore the theme, block the main
@@ -70,6 +70,44 @@ export function ToastProvider({ children }) {
     setDialog(null)
     if (resolve) resolve(value)
   }, [])
+
+  // While the confirm dialog is open: Esc cancels, and Tab is trapped
+  // inside the dialog's buttons so keyboard focus can't wander into the
+  // board underneath. Capture phase + stopPropagation so the app's
+  // global Esc handler (deselect / exit Desktop Mode) never also fires
+  // from the same keypress.
+  const dialogRef = useRef(null)
+  useEffect(() => {
+    if (!dialog) return undefined
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        settle(false)
+        return
+      }
+      if (e.key === 'Tab') {
+        const root = dialogRef.current
+        if (!root) return
+        const focusables = root.querySelectorAll('button')
+        if (!focusables.length) return
+        const first = focusables[0]
+        const last = focusables[focusables.length - 1]
+        if (!root.contains(document.activeElement)) {
+          e.preventDefault()
+          first.focus()
+        } else if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
+    }
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
+  }, [dialog, settle])
 
   const api = useMemo(() => ({ toast, confirm }), [toast, confirm])
 
@@ -154,6 +192,7 @@ export function ToastProvider({ children }) {
           }}
         >
           <div
+            ref={dialogRef}
             role="alertdialog"
             aria-modal="true"
             aria-label={dialog.title}
@@ -224,7 +263,6 @@ export function useToast() {
     toast: (msg) => {
       if (typeof window !== 'undefined') window.alert(msg)
     },
-    confirm: (msg) =>
-      Promise.resolve(typeof window !== 'undefined' ? window.confirm(msg) : false),
+    confirm: (msg) => Promise.resolve(typeof window !== 'undefined' ? window.confirm(msg) : false),
   }
 }

@@ -3,8 +3,7 @@ import { saveBlob, getBlob, deleteBlob, clearAllBlobs } from '../lib/mediaStore'
 import { normalizeItems } from '../lib/validateItems'
 
 const createId = () =>
-  globalThis.crypto?.randomUUID?.() ??
-  `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
 
 const STORAGE_KEY = 'muraldesk-board'
 
@@ -47,7 +46,9 @@ function saveBoard(items) {
 
 function revokeIfBlob(url) {
   if (url && typeof url === 'string' && url.startsWith('blob:')) {
-    try { URL.revokeObjectURL(url) } catch {}
+    try {
+      URL.revokeObjectURL(url)
+    } catch {}
   }
 }
 
@@ -132,103 +133,158 @@ export function useBoard() {
       }
       Object.values(updates).forEach((u) => created.push(u))
       if (Object.keys(updates).length) {
-        setItems((prev) =>
-          prev.map((it) => (updates[it.id] ? { ...it, src: updates[it.id] } : it))
-        )
+        setItems((prev) => prev.map((it) => (updates[it.id] ? { ...it, src: updates[it.id] } : it)))
       }
     })()
     return () => {
       cancelled = true
       created.forEach(revokeIfBlob)
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Persist to localStorage on a short trailing debounce. A drag emits
+  // one update per drop (not per frame), but nudges / rapid note typing
+  // can produce bursts — the debounce batches them into one JSON
+  // stringify + write. The flush effect below guarantees the last
+  // pending write lands before the page unloads or the hook unmounts.
+  const saveTimerRef = useRef(null)
   useEffect(() => {
-    const result = saveBoard(items)
-    // Only touch state when the status actually changes, so a persistent
-    // quota failure doesn't re-render on every board edit.
-    setStorageError((prev) => {
-      const next = result.ok ? null : result.reason
-      return prev === next ? prev : next
-    })
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+    saveTimerRef.current = setTimeout(() => {
+      saveTimerRef.current = null
+      const result = saveBoard(itemsRef.current)
+      // Only touch state when the status actually changes, so a persistent
+      // quota failure doesn't re-render on every board edit.
+      setStorageError((prev) => {
+        const next = result.ok ? null : result.reason
+        return prev === next ? prev : next
+      })
+    }, 200)
   }, [items])
 
-  const addItem = useCallback((type, data = {}) => {
-    const item = {
-      id: createId(),
-      type,
-      x: 80 + Math.random() * 200,
-      y: 80 + Math.random() * 200,
-      width: data.width || 280,
-      height: data.height || 200,
-      zIndex: Date.now(),
-      ...data,
+  useEffect(() => {
+    const flush = () => {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current)
+        saveTimerRef.current = null
+        saveBoard(itemsRef.current)
+      }
     }
-    clearHistory() // membership change — see history note above
-    setItems((prev) => [...prev, item])
-    return item
-  }, [clearHistory])
+    // pagehide covers tab close / navigation on modern browsers (and is
+    // more reliable than unload on mobile); beforeunload covers the
+    // Electron window-close path.
+    window.addEventListener('pagehide', flush)
+    window.addEventListener('beforeunload', flush)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      window.removeEventListener('beforeunload', flush)
+      flush()
+    }
+  }, [])
 
-  const addItems = useCallback((newItems) => {
-    clearHistory()
-    setItems((prev) => [...prev, ...newItems])
-  }, [clearHistory])
+  const addItem = useCallback(
+    (type, data = {}) => {
+      const item = {
+        id: createId(),
+        type,
+        x: 80 + Math.random() * 200,
+        y: 80 + Math.random() * 200,
+        width: data.width || 280,
+        height: data.height || 200,
+        zIndex: Date.now(),
+        ...data,
+      }
+      clearHistory() // membership change — see history note above
+      setItems((prev) => [...prev, item])
+      return item
+    },
+    [clearHistory],
+  )
 
-  const addMediaItem = useCallback(async (type, file, extra = {}) => {
-    const id = createId()
-    let persisted = false
-    try {
-      await saveBlob(id, file)
-      persisted = true
-    } catch (err) {
-      console.error('Could not save media to IndexedDB; item will be session-only.', err)
-    }
-    const src = URL.createObjectURL(file)
-    const item = {
-      id,
-      type,
-      src,
-      label: file.name,
-      x: 80 + Math.random() * 200,
-      y: 80 + Math.random() * 200,
-      width: extra.width || 280,
-      height: extra.height || 200,
-      zIndex: Date.now(),
-      ...extra,
-      ...(persisted ? { mediaId: id } : {}),
-    }
-    clearHistory()
-    setItems((prev) => [...prev, item])
-    return item
-  }, [clearHistory])
+  const addItems = useCallback(
+    (newItems) => {
+      clearHistory()
+      setItems((prev) => [...prev, ...newItems])
+    },
+    [clearHistory],
+  )
+
+  const addMediaItem = useCallback(
+    async (type, file, extra = {}) => {
+      const id = createId()
+      let persisted = false
+      try {
+        await saveBlob(id, file)
+        persisted = true
+      } catch (err) {
+        console.error('Could not save media to IndexedDB; item will be session-only.', err)
+      }
+      const src = URL.createObjectURL(file)
+      const item = {
+        id,
+        type,
+        src,
+        label: file.name,
+        x: 80 + Math.random() * 200,
+        y: 80 + Math.random() * 200,
+        width: extra.width || 280,
+        height: extra.height || 200,
+        zIndex: Date.now(),
+        ...extra,
+        ...(persisted ? { mediaId: id } : {}),
+      }
+      clearHistory()
+      setItems((prev) => [...prev, item])
+      return item
+    },
+    [clearHistory],
+  )
 
   // Property update with coalesced undo history. The first edit of a
   // given item (or after the coalesce window lapses) snapshots the
   // pre-edit board; rapid follow-up edits to the same item fold into
   // that one undo step.
-  const updateItem = useCallback((id, changes) => {
-    const now = Date.now()
-    const c = coalesceRef.current
-    const sameEdit = c.id === id && now - c.ts < COALESCE_MS
-    if (!sameEdit) pushSnapshot(itemsRef.current)
-    coalesceRef.current = { id, ts: now }
-    setItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...changes } : item))
-    )
-  }, [pushSnapshot])
+  //
+  // `changes` can be an object patch OR a function of the CURRENT item
+  // returning the patch. The functional form is required for relative
+  // edits (e.g. arrow-key nudges): several nudges can land in one React
+  // batch, where a caller-side `item.x + 1` computed from a stale render
+  // would make the last write win instead of composing. Computing inside
+  // the updater always sees the latest state, so nudges accumulate
+  // correctly regardless of event batching.
+  const updateItem = useCallback(
+    (id, changes) => {
+      const now = Date.now()
+      const c = coalesceRef.current
+      const sameEdit = c.id === id && now - c.ts < COALESCE_MS
+      if (!sameEdit) pushSnapshot(itemsRef.current)
+      coalesceRef.current = { id, ts: now }
+      setItems((prev) =>
+        prev.map((item) =>
+          item.id === id
+            ? { ...item, ...(typeof changes === 'function' ? changes(item) : changes) }
+            : item,
+        ),
+      )
+    },
+    [pushSnapshot],
+  )
 
   // Batch property update (used by Tidy) — one snapshot, one undo step,
   // regardless of how many items move.
-  const updateItems = useCallback((entries) => {
-    if (!Array.isArray(entries) || entries.length === 0) return
-    pushSnapshot(itemsRef.current)
-    coalesceRef.current = { id: null, ts: 0 }
-    const patch = new Map(entries.map((e) => [e.id, e.changes]))
-    setItems((prev) =>
-      prev.map((item) => (patch.has(item.id) ? { ...item, ...patch.get(item.id) } : item))
-    )
-  }, [pushSnapshot])
+  const updateItems = useCallback(
+    (entries) => {
+      if (!Array.isArray(entries) || entries.length === 0) return
+      pushSnapshot(itemsRef.current)
+      coalesceRef.current = { id: null, ts: 0 }
+      const patch = new Map(entries.map((e) => [e.id, e.changes]))
+      setItems((prev) =>
+        prev.map((item) => (patch.has(item.id) ? { ...item, ...patch.get(item.id) } : item)),
+      )
+    },
+    [pushSnapshot],
+  )
 
   const undo = useCallback(() => {
     const h = historyRef.current
@@ -250,17 +306,20 @@ export function useBoard() {
     setHistoryVersion((v) => v + 1)
   }, [])
 
-  const removeItem = useCallback((id) => {
-    clearHistory() // membership change
-    setItems((prev) => {
-      const target = prev.find((x) => x.id === id)
-      if (target) {
-        revokeIfBlob(target.src)
-        if (target.mediaId) deleteBlob(target.mediaId).catch(() => {})
-      }
-      return prev.filter((item) => item.id !== id)
-    })
-  }, [clearHistory])
+  const removeItem = useCallback(
+    (id) => {
+      clearHistory() // membership change
+      setItems((prev) => {
+        const target = prev.find((x) => x.id === id)
+        if (target) {
+          revokeIfBlob(target.src)
+          if (target.mediaId) deleteBlob(target.mediaId).catch(() => {})
+        }
+        return prev.filter((item) => item.id !== id)
+      })
+    },
+    [clearHistory],
+  )
 
   // bringToFront intentionally does NOT touch history: it fires on every
   // card click/focus, so snapshotting would flood the stack and clearing
@@ -268,7 +327,7 @@ export function useBoard() {
   // changes membership, so leaving history alone keeps snapshots valid.
   const bringToFront = useCallback((id) => {
     setItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, zIndex: Date.now() } : item))
+      prev.map((item) => (item.id === id ? { ...item, zIndex: Date.now() } : item)),
     )
   }, [])
 
@@ -282,51 +341,56 @@ export function useBoard() {
   }, [clearHistory])
 
   // Duplicate any item. For media-backed items we copy the blob in IDB to a
-  // fresh id so the duplicate is independent of the original.
-  const duplicateItem = useCallback(async (id) => {
-    const original = items.find((x) => x.id === id)
-    if (!original) return
-    const newId = createId()
-    let newMediaId
-    let newSrc
-    if (original.mediaId) {
-      try {
-        const blob = await getBlob(original.mediaId)
-        if (blob) {
-          await saveBlob(newId, blob)
-          try {
-            newSrc = URL.createObjectURL(blob)
-            newMediaId = newId
-          } catch (urlErr) {
-            // Roll back IDB save so we don't leave an orphaned blob.
-            await deleteBlob(newId).catch(() => {})
-            throw urlErr
+  // fresh id so the duplicate is independent of the original. Reads via
+  // itemsRef (not `items`) so this callback stays referentially stable
+  // across board edits — required for React.memo on BoardItem to hold.
+  const duplicateItem = useCallback(
+    async (id) => {
+      const original = itemsRef.current.find((x) => x.id === id)
+      if (!original) return
+      const newId = createId()
+      let newMediaId
+      let newSrc
+      if (original.mediaId) {
+        try {
+          const blob = await getBlob(original.mediaId)
+          if (blob) {
+            await saveBlob(newId, blob)
+            try {
+              newSrc = URL.createObjectURL(blob)
+              newMediaId = newId
+            } catch (urlErr) {
+              // Roll back IDB save so we don't leave an orphaned blob.
+              await deleteBlob(newId).catch(() => {})
+              throw urlErr
+            }
           }
+        } catch (err) {
+          console.error('Could not duplicate media blob.', err)
         }
-      } catch (err) {
-        console.error('Could not duplicate media blob.', err)
       }
-    }
-    const copy = {
-      ...original,
-      id: newId,
-      x: (original.x || 0) + 24,
-      y: (original.y || 0) + 24,
-      zIndex: Date.now(),
-    }
-    if (newMediaId) {
-      copy.mediaId = newMediaId
-      copy.src = newSrc
-    } else if (original.mediaId) {
-      // Couldn't copy media — strip media references so we don't reference a
-      // non-existent or shared blob.
-      delete copy.mediaId
-      delete copy.src
-    }
-    clearHistory() // membership change
-    setItems((prev) => [...prev, copy])
-    return copy
-  }, [items, clearHistory])
+      const copy = {
+        ...original,
+        id: newId,
+        x: (original.x || 0) + 24,
+        y: (original.y || 0) + 24,
+        zIndex: Date.now(),
+      }
+      if (newMediaId) {
+        copy.mediaId = newMediaId
+        copy.src = newSrc
+      } else if (original.mediaId) {
+        // Couldn't copy media — strip media references so we don't reference a
+        // non-existent or shared blob.
+        delete copy.mediaId
+        delete copy.src
+      }
+      clearHistory() // membership change
+      setItems((prev) => [...prev, copy])
+      return copy
+    },
+    [clearHistory],
+  )
 
   // Layout JSON export. Strips transient blob: URLs (same shape as localStorage).
   const exportLayout = useCallback(() => {
@@ -350,38 +414,37 @@ export function useBoard() {
   // for the items being dropped). Re-hydrates media from IDB for items the
   // new layout still references. Cancellable via importTokenRef so a slow
   // hydrate from an older import can't patch stale state.
-  const importLayout = useCallback(async (rawItems) => {
-    if (!Array.isArray(rawItems)) throw new Error('Invalid layout: items is not an array')
-    // Clamp geometry + drop unknown types / id-less entries so an
-    // untrusted file can never place an unrenderable or off-screen card.
-    const newItems = normalizeItems(rawItems)
-    clearHistory() // membership change
-    const token = ++importTokenRef.current
+  const importLayout = useCallback(
+    async (rawItems) => {
+      if (!Array.isArray(rawItems)) throw new Error('Invalid layout: items is not an array')
+      // Clamp geometry + drop unknown types / id-less entries so an
+      // untrusted file can never place an unrenderable or off-screen card.
+      const newItems = normalizeItems(rawItems)
+      clearHistory() // membership change
+      const token = ++importTokenRef.current
 
-    const newMediaIds = new Set(
-      newItems.map((it) => it && it.mediaId).filter(Boolean)
-    )
-    const orphanIds = items
-      .filter((it) => it.mediaId && !newMediaIds.has(it.mediaId))
-      .map((it) => it.mediaId)
+      const newMediaIds = new Set(newItems.map((it) => it && it.mediaId).filter(Boolean))
+      const orphanIds = items
+        .filter((it) => it.mediaId && !newMediaIds.has(it.mediaId))
+        .map((it) => it.mediaId)
 
-    items.forEach((it) => revokeIfBlob(it.src))
+      items.forEach((it) => revokeIfBlob(it.src))
 
-    await Promise.all(orphanIds.map((id) => deleteBlob(id).catch(() => {})))
+      await Promise.all(orphanIds.map((id) => deleteBlob(id).catch(() => {})))
 
-    setItems(newItems.map((it) => ({ ...it, zIndex: it.zIndex || Date.now() })))
+      setItems(newItems.map((it) => ({ ...it, zIndex: it.zIndex || Date.now() })))
 
-    const updates = await hydrateMediaSrcs(newItems)
-    if (token !== importTokenRef.current) {
-      Object.values(updates).forEach(revokeIfBlob)
-      return
-    }
-    if (Object.keys(updates).length) {
-      setItems((prev) =>
-        prev.map((it) => (updates[it.id] ? { ...it, src: updates[it.id] } : it))
-      )
-    }
-  }, [items, clearHistory])
+      const updates = await hydrateMediaSrcs(newItems)
+      if (token !== importTokenRef.current) {
+        Object.values(updates).forEach(revokeIfBlob)
+        return
+      }
+      if (Object.keys(updates).length) {
+        setItems((prev) => prev.map((it) => (updates[it.id] ? { ...it, src: updates[it.id] } : it)))
+      }
+    },
+    [items, clearHistory],
+  )
 
   return {
     items,

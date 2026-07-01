@@ -30,7 +30,7 @@ self.addEventListener('install', (event) => {
       .open(CACHE_NAME)
       .then((cache) => cache.addAll(APP_SHELL))
       .then(() => self.skipWaiting())
-      .catch(() => {})
+      .catch(() => {}),
   )
 })
 
@@ -42,10 +42,10 @@ self.addEventListener('activate', (event) => {
         Promise.all(
           keys
             .filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME)
-            .map((k) => caches.delete(k))
-        )
+            .map((k) => caches.delete(k)),
+        ),
       )
-      .then(() => self.clients.claim())
+      .then(() => self.clients.claim()),
   )
 })
 
@@ -119,7 +119,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res
         })
-        .catch(() => caches.match(SHELL_INDEX).then((m) => m || caches.match(BASE)))
+        .catch(() => caches.match(SHELL_INDEX).then((m) => m || caches.match(BASE))),
     )
     return
   }
@@ -132,13 +132,16 @@ self.addEventListener('fetch', (event) => {
           .then((res) => {
             if (res && res.ok) {
               const copy = res.clone()
-              caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {})
+              caches
+                .open(CACHE_NAME)
+                .then((c) => c.put(req, copy))
+                .catch(() => {})
             }
             return res
           })
           .catch(() => cached)
         return cached || fetchPromise
-      })
+      }),
     )
   }
 })

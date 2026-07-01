@@ -1,22 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useBoard } from './hooks/useBoard'
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
 import { useBoardView } from './hooks/useBoardView'
 import { useDesktopMode } from './hooks/useDesktopMode'
 import { useElectronClickThrough } from './hooks/useElectronClickThrough'
 import { useSnap } from './hooks/useSnap'
 import { useTheme } from './hooks/useTheme'
+import { useBoardIO } from './hooks/useBoardIO'
 import { buildSampleItems } from './lib/sampleBoard'
 import { defaultLinkSize } from './lib/linkType'
-import {
-  buildBackup,
-  restoreBackup,
-  isBackupPayload,
-  formatBytes,
-  MAX_BLOB_BYTES,
-  WARN_TOTAL_BYTES,
-  MAX_TOTAL_BYTES,
-  MAX_IMPORT_FILE_BYTES,
-} from './lib/backup'
 import BoardItem from './components/board/BoardItem'
 import Toolbar from './components/chrome/Toolbar'
 import EmptyState from './components/chrome/EmptyState'
@@ -119,12 +111,7 @@ export default function App() {
   // useBoard / useSnap / IndexedDB. boardOpacity is a runtime visual
   // multiplier — per-item `item.opacity` values stay untouched so a
   // refresh / export / import round-trips identical item shapes.
-  const {
-    boardOpacity,
-    focusMode,
-    cycleBoardOpacity,
-    toggleFocusMode,
-  } = useBoardView()
+  const { boardOpacity, focusMode, cycleBoardOpacity, toggleFocusMode } = useBoardView()
 
   // Theme + accent. Owns its own `muraldesk-theme` localStorage key
   // (independent of board / snap / view / IDB) and applies data-theme
@@ -173,7 +160,8 @@ export default function App() {
   const handleItemHoverChange = useCallback((id, isHovered) => {
     setHoveredIds((prev) => {
       const next = new Set(prev)
-      if (isHovered) next.add(id); else next.delete(id)
+      if (isHovered) next.add(id)
+      else next.delete(id)
       return next
     })
   }, [])
@@ -204,6 +192,20 @@ export default function App() {
     window.muraldesk?.closeWindow?.()
   }, [])
 
+  // Stable per-item callbacks. BoardItem is memoized, so every prop we
+  // pass it must be referentially stable across unrelated re-renders —
+  // inline closures in the items.map() would defeat the memo and put us
+  // back to "every card re-renders when one moves".
+  const handleRemoveItem = useCallback(
+    (id) => {
+      removeItem(id)
+      setSelectedId((prev) => (prev === id ? null : prev))
+    },
+    [removeItem],
+  )
+  const handleRequestFocus = useCallback((id) => setFocusedItemId(id), [])
+  const handleExitFocus = useCallback(() => setFocusedItemId(null), [])
+
   // Pick a spawn position for new items. In Desktop Canvas Mode the
   // BrowserWindow covers the full display, so the default jitter
   // position (80 + random*200, top-left of the viewport) lands cards
@@ -212,39 +214,52 @@ export default function App() {
   // consecutive adds don't perfectly overlap. Outside Desktop Mode
   // we return an empty object so useBoard's existing top-left jitter
   // is preserved (it's appropriate for the small normal window).
-  const spawnPosFor = useCallback((width, height, opts = {}) => {
-    // `opts.center: true` forces center placement even outside Desktop
-    // Mode — used by the Ctrl+Shift+N "Add note near center" shortcut
-    // so a keyboard-spawned note lands predictably regardless of
-    // whether the user is in normal-window mode or Desktop Canvas Mode.
-    const wantCenter = desktopMode || !!opts.center
-    if (!wantCenter) return {}
-    if (typeof window === 'undefined') return {}
-    const cx = (window.innerWidth - width) / 2
-    const cy = (window.innerHeight - height) / 2
-    const jx = (Math.random() - 0.5) * 80
-    const jy = (Math.random() - 0.5) * 60
-    // Clamp so even with jitter we never spawn at a negative coord
-    // (which would put the card's drag handle off-screen).
-    return {
-      x: Math.max(20, Math.round(cx + jx)),
-      y: Math.max(20, Math.round(cy + jy)),
-    }
-  }, [desktopMode])
+  const spawnPosFor = useCallback(
+    (width, height, opts = {}) => {
+      // `opts.center: true` forces center placement even outside Desktop
+      // Mode — used by the Ctrl+Shift+N "Add note near center" shortcut
+      // so a keyboard-spawned note lands predictably regardless of
+      // whether the user is in normal-window mode or Desktop Canvas Mode.
+      const wantCenter = desktopMode || !!opts.center
+      if (!wantCenter) return {}
+      if (typeof window === 'undefined') return {}
+      const cx = (window.innerWidth - width) / 2
+      const cy = (window.innerHeight - height) / 2
+      const jx = (Math.random() - 0.5) * 80
+      const jy = (Math.random() - 0.5) * 60
+      // Clamp so even with jitter we never spawn at a negative coord
+      // (which would put the card's drag handle off-screen).
+      return {
+        x: Math.max(20, Math.round(cx + jx)),
+        y: Math.max(20, Math.round(cy + jy)),
+      }
+    },
+    [desktopMode],
+  )
 
-  const handleAddImage = useCallback((file) => {
-    const w = 300
-    const h = 220
-    addMediaItem('image', file, { width: w, height: h, ...spawnPosFor(w, h) })
-  }, [addMediaItem, spawnPosFor])
+  const handleAddImage = useCallback(
+    (file) => {
+      const w = 300
+      const h = 220
+      addMediaItem('image', file, { width: w, height: h, ...spawnPosFor(w, h) })
+    },
+    [addMediaItem, spawnPosFor],
+  )
 
-  const handleAddVideo = useCallback((file) => {
-    const w = 360
-    const h = 240
-    addMediaItem('video', file, {
-      width: w, height: h, loop: true, muted: true, ...spawnPosFor(w, h),
-    })
-  }, [addMediaItem, spawnPosFor])
+  const handleAddVideo = useCallback(
+    (file) => {
+      const w = 360
+      const h = 240
+      addMediaItem('video', file, {
+        width: w,
+        height: h,
+        loop: true,
+        muted: true,
+        ...spawnPosFor(w, h),
+      })
+    },
+    [addMediaItem, spawnPosFor],
+  )
 
   const handleAddNote = useCallback(() => {
     const w = 220
@@ -253,7 +268,10 @@ export default function App() {
     // so freshly-added notes follow the active theme. Existing notes
     // keep whatever color was previously persisted.
     addItem('note', {
-      text: '', width: w, height: h, ...spawnPosFor(w, h),
+      text: '',
+      width: w,
+      height: h,
+      ...spawnPosFor(w, h),
     })
   }, [addItem, spawnPosFor])
 
@@ -267,17 +285,22 @@ export default function App() {
     const h = 180
     // See handleAddNote — same theme-aware default note color.
     addItem('note', {
-      text: '', width: w, height: h,
+      text: '',
+      width: w,
+      height: h,
       ...spawnPosFor(w, h, { center: true }),
     })
   }, [addItem, spawnPosFor])
 
-  const handleAddLink = useCallback((url, title, description) => {
-    // Pick a default size that fits the link's preview kind: 16:9-ish for
-    // YouTube / direct video, taller for images, compact for plain web.
-    const { width, height } = defaultLinkSize(url)
-    addItem('link', { url, title, description, width, height, ...spawnPosFor(width, height) })
-  }, [addItem, spawnPosFor])
+  const handleAddLink = useCallback(
+    (url, title, description) => {
+      // Pick a default size that fits the link's preview kind: 16:9-ish for
+      // YouTube / direct video, taller for images, compact for plain web.
+      const { width, height } = defaultLinkSize(url)
+      addItem('link', { url, title, description, width, height, ...spawnPosFor(width, height) })
+    },
+    [addItem, spawnPosFor],
+  )
 
   // Tidy: shelf-pack every item left-to-right, top-to-bottom into the
   // visible viewport area, preserving each item's width/height. Only
@@ -355,338 +378,40 @@ export default function App() {
     addItems(buildSampleItems({ minimal: true }))
   }, [addItems])
 
-  // Quick layout export: a small JSON file with item metadata only.
-  // Media (images/videos) is referenced by IDB id but the bytes are
-  // NOT included, so this file is only fully restorable on the SAME
-  // browser. Cross-machine portability uses handleExportBackup below.
-  const handleExport = useCallback(() => {
-    const data = exportLayout()
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
-    a.download = `muraldesk-layout-${stamp}.json`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    setTimeout(() => URL.revokeObjectURL(url), 0)
-  }, [exportLayout])
+  // Export / backup / import flows (layout JSON, portable .muraldesk.json
+  // backup, auto-detecting import) — see src/hooks/useBoardIO.js.
+  const handleClearSelection = useCallback(() => setSelectedId(null), [])
+  const { handleExport, handleExportBackup, handleImport } = useBoardIO({
+    items,
+    exportLayout,
+    importLayout,
+    toast,
+    confirm,
+    onAfterImport: handleClearSelection,
+  })
 
-  // Portable backup: same item metadata plus base64-encoded media
-  // blobs from IDB. The on-disk file is `.muraldesk.json` (still a
-  // JSON file, just with a distinguishing double extension so the
-  // user can tell layouts and backups apart in their downloads
-  // folder). See src/lib/backup.js for size limits + skip rules.
-  const handleExportBackup = useCallback(async () => {
-    const layout = exportLayout()
-    let result
-    try {
-      result = await buildBackup(layout.items)
-    } catch (err) {
-      console.error(err)
-      toast('Could not build backup.', { variant: 'error' })
-      return
-    }
-    const { payload, totalBytes, skipped, blobCount } = result
-
-    // Skipped items break down into reasons we report differently:
-    //   too-large   → user-actionable: "your file > 25 MB, won't fit"
-    //   cap-reached → tell them we stopped at the total cap
-    //   missing / unreadable → quietly note (rare; orphan / IDB error)
-    const tooLarge = skipped.filter((s) => s.reason === 'too-large')
-    const capHit = skipped.filter((s) => s.reason === 'cap-reached')
-    const warnings = []
-    if (tooLarge.length) {
-      const list = tooLarge
-        .slice(0, 5)
-        .map((s) => `• ${s.label || `(untitled ${s.type})`} — ${formatBytes(s.size)}`)
-        .join('\n')
-      const more = tooLarge.length > 5 ? `\n… and ${tooLarge.length - 5} more` : ''
-      warnings.push(
-        `${tooLarge.length} item(s) have media larger than ${formatBytes(MAX_BLOB_BYTES)} per file and will NOT be in the backup. Their layout is preserved without media:\n${list}${more}`
-      )
-    }
-    if (capHit.length) {
-      warnings.push(
-        `Total media exceeded ${formatBytes(MAX_TOTAL_BYTES)}; ${capHit.length} item(s) past the cap kept their layout but not their media.`
-      )
-    }
-    if (totalBytes >= WARN_TOTAL_BYTES) {
-      warnings.push(`Backup payload is ${formatBytes(totalBytes)} of media (~${formatBytes(Math.round(totalBytes * 1.34))} on disk).`)
-    }
-    if (warnings.length) {
-      const ok = await confirm(`${warnings.join('\n\n')}\n\nContinue with the backup?`, {
-        title: 'Backup',
-        confirmLabel: 'Continue',
-      })
-      if (!ok) return
-    }
-
-    const json = JSON.stringify(payload)
-    const blob = new Blob([json], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
-    a.download = `muraldesk-backup-${stamp}.muraldesk.json`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    setTimeout(() => URL.revokeObjectURL(url), 0)
-
-    // Reassuring tail message (non-blocking) so the user knows what
-    // they got — count items vs. media to make the difference clear.
-    toast(
-      `Backup created — ${payload.items.length} item(s), ${blobCount} media blob(s)` +
-        (skipped.length ? `, ${skipped.length} skipped` : ''),
-      { variant: 'success' },
-    )
-  }, [exportLayout, confirm, toast])
-
-  // Single Import handler that auto-detects layout-only vs. backup
-  // payloads via isBackupPayload(). Backup files restore media to
-  // IDB BEFORE calling importLayout, so the existing hydrateMediaSrcs
-  // step in useBoard sees the populated IDB and rebuilds `src` URLs
-  // exactly as on a normal load — no changes to useBoard.js.
-  const handleImport = useCallback((file) => {
-    const MAX_LAYOUT_BYTES = 5 * 1024 * 1024 // 5 MB for plain layouts
-    const MAX_IMPORT_ITEMS = 500
-    // The backup limit is generous because base64 inflation makes
-    // the on-disk file substantially larger than the raw blob bytes.
-    // We don't yet know which kind of file we have, so allow up to
-    // the larger of the two and decide after parsing.
-    if (file.size > MAX_IMPORT_FILE_BYTES) {
-      toast(`File is too large (${formatBytes(file.size)}). Max ${formatBytes(MAX_IMPORT_FILE_BYTES)}.`, { variant: 'error' })
-      return
-    }
-    const reader = new FileReader()
-    reader.onload = async () => {
-      let parsed
-      try {
-        parsed = JSON.parse(reader.result)
-      } catch (err) {
-        console.error(err)
-        toast('Could not read that file (not valid JSON).', { variant: 'error' })
-        return
-      }
-
-      // Helper: drop unsafe protocols on link items so an imported
-      // javascript:/data: URL can never become a clickable href.
-      const sanitize = (arr) => arr.map((it) => {
-        if (it && it.type === 'link' && typeof it.url === 'string') {
-          try {
-            const proto = new URL(it.url).protocol
-            if (proto !== 'http:' && proto !== 'https:') {
-              return { ...it, url: '' }
-            }
-          } catch {
-            return { ...it, url: '' }
-          }
-        }
-        return it
-      })
-
-      // ── Backup (.muraldesk.json) path ──
-      if (isBackupPayload(parsed)) {
-        if (!Array.isArray(parsed.items)) {
-          toast('Backup file is missing its items list.', { variant: 'error' })
-          return
-        }
-        if (parsed.items.length > MAX_IMPORT_ITEMS) {
-          toast(`Backup has too many items (${parsed.items.length}). Max is ${MAX_IMPORT_ITEMS}.`, { variant: 'error' })
-          return
-        }
-        const mediaCount = Object.keys(parsed.media || {}).length
-        const ok = items.length === 0
-          ? true
-          : await confirm(
-              `Replace your current board with backup contents (${parsed.items.length} item(s) + ${mediaCount} media)?`,
-              { title: 'Import backup', confirmLabel: 'Replace', danger: true },
-            )
-        if (!ok) return
-        let restoreResult
-        try {
-          restoreResult = await restoreBackup({ ...parsed, items: sanitize(parsed.items) })
-        } catch (err) {
-          console.error(err)
-          toast(`Could not restore backup: ${err.message}`, { variant: 'error' })
-          return
-        }
-        await importLayout(restoreResult.items)
-        setSelectedId(null)
-        if (restoreResult.mediaFailures > 0) {
-          toast(`Restored ${restoreResult.items.length} item(s). ${restoreResult.mediaFailures} media reference(s) could not be decoded; their items show without media.`, { variant: 'warn', duration: 8000 })
-        } else {
-          toast(`Restored ${restoreResult.items.length} item(s).`, { variant: 'success' })
-        }
-        return
-      }
-
-      // ── Quick layout JSON path (existing behavior) ──
-      // Layout-only files have a stricter file-size limit since they
-      // shouldn't contain blob data; reject early if the file is
-      // suspiciously large for that path.
-      if (file.size > MAX_LAYOUT_BYTES) {
-        toast(`Layout file is too large (${formatBytes(file.size)}). Max ${formatBytes(MAX_LAYOUT_BYTES)} for plain layouts. (Did you mean to import a backup file?)`, { variant: 'error' })
-        return
-      }
-      let incoming = Array.isArray(parsed) ? parsed : parsed?.items
-      if (!Array.isArray(incoming)) {
-        toast('That file does not look like a muraldesk layout or backup.', { variant: 'error' })
-        return
-      }
-      if (incoming.length > MAX_IMPORT_ITEMS) {
-        toast(`Layout has too many items (${incoming.length}). Max is ${MAX_IMPORT_ITEMS}.`, { variant: 'error' })
-        return
-      }
-      incoming = sanitize(incoming)
-      const ok = items.length === 0
-        ? true
-        : await confirm(`Replace your current board with ${incoming.length} imported item(s)?`, {
-            title: 'Import layout',
-            confirmLabel: 'Replace',
-            danger: true,
-          })
-      if (!ok) return
-      try {
-        await importLayout(incoming)
-        setSelectedId(null)
-      } catch (err) {
-        console.error(err)
-        toast('Could not import that layout.', { variant: 'error' })
-      }
-    }
-    reader.readAsText(file)
-  }, [items.length, importLayout, toast, confirm])
-
-  // Keyboard shortcuts:
-  //   Always-on (work even while typing in a note):
-  //     - Ctrl/Cmd + Shift + F → toggle fullscreen (Electron Desktop
-  //                              Mode overlay, or web Fullscreen API)
-  //   Electron-only always-on (the same chords clash with browser
-  //   shortcuts on web — Ctrl+Shift+T = Reopen closed tab, +N = New
-  //   incognito, +I = DevTools, +D = Bookmark all tabs, etc — so we
-  //   gate them to the Electron build to avoid advertising broken
-  //   behavior in a normal browser tab):
-  //     - Ctrl/Cmd + Shift + D → toggle Desktop Mode
-  //     - Ctrl/Cmd + Shift + T → cycle toolbar override
-  //                              (auto → show → hide → auto). Lets the
-  //                              user surface the toolbar without
-  //                              moving the mouse when muraldesk is
-  //                              a click-through transparent overlay.
-  //     - Ctrl/Cmd + Shift + N → add a note near the center of the
-  //                              viewport (independent of Desktop Mode)
-  //     - Ctrl/Cmd + Shift + I → open the image file picker
-  //     - Ctrl/Cmd + Shift + V → open the video file picker
-  //     - Ctrl/Cmd + Shift + L → open the Add-Link dialog
-  //   Editable-gated (skip while typing in an input / textarea so
-  //   note editing keeps working):
-  //     - Escape → exit Desktop Mode if active, then deselect
-  //     - Delete / Backspace → remove the selected card
-  useEffect(() => {
-    function isEditableTarget(t) {
-      if (!t) return false
-      const tag = (t.tagName || '').toLowerCase()
-      return tag === 'input' || tag === 'textarea' || t.isContentEditable
-    }
-    function onKey(e) {
-      // Ctrl/Cmd + Shift + <letter> chord block. preventDefault is
-      // called per-handler so the OS / browser shortcut never also
-      // fires (e.g. Ctrl+Shift+I would otherwise open Electron's
-      // DevTools in a dev build).
-      if (e.shiftKey && (e.ctrlKey || e.metaKey)) {
-        const k = (e.key || '').toLowerCase()
-        if (k === 'f') {
-          e.preventDefault()
-          toggleFullscreen()
-          return
-        }
-        if (isElectron) {
-          if (k === 'd') {
-            e.preventDefault()
-            toggleDesktopMode()
-            return
-          }
-          if (k === 't') {
-            e.preventDefault()
-            // Tri-state cycle: null → 'show' → 'hide' → null.
-            setManualToolbarOverride((prev) =>
-              prev === null ? 'show' : prev === 'show' ? 'hide' : null,
-            )
-            return
-          }
-          if (k === 'n') {
-            e.preventDefault()
-            handleAddNoteCentered()
-            return
-          }
-          if (k === 'i') {
-            e.preventDefault()
-            toolbarRef.current?.openImagePicker?.()
-            return
-          }
-          if (k === 'v') {
-            e.preventDefault()
-            toolbarRef.current?.openVideoPicker?.()
-            return
-          }
-          if (k === 'l') {
-            e.preventDefault()
-            toolbarRef.current?.openLinkDialog?.()
-            return
-          }
-        }
-      }
-      if (isEditableTarget(e.target)) return
-      // Undo / redo for board property edits (move, resize, style, note,
-      // Tidy). Gated behind the isEditableTarget check above so that
-      // Ctrl/Cmd+Z inside a note still performs native text undo.
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
-        e.preventDefault()
-        if (e.shiftKey) redo()
-        else undo()
-        return
-      }
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) {
-        e.preventDefault()
-        redo()
-        return
-      }
-      // `?` opens the shortcuts modal. The character `?` is what the
-      // browser reports for Shift+/ on US/most layouts, and for the
-      // dedicated `?` key on layouts that have one — so this works
-      // universally without us having to special-case Shift+Slash.
-      // Skipped while editing text (handled by the isEditableTarget
-      // gate above) so it never eats a real `?` keystroke in a note.
-      if (e.key === '?') {
-        e.preventDefault()
-        setShortcutsOpen((v) => !v)
-        return
-      }
-      if (e.key === 'Escape') {
-        // Esc priority order: close Focus mode first (most-recent
-        // transient mode wins), then exit Desktop Mode, then deselect.
-        // Each step returns so a single Esc only collapses one layer.
-        if (focusedItemId) {
-          setFocusedItemId(null)
-          return
-        }
-        if (desktopMode) setDesktopMode(false)
-        setSelectedId(null)
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) {
-        e.preventDefault()
-        removeItem(selectedId)
-        setSelectedId(null)
-      }
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [
-    selectedId, removeItem, desktopMode, setDesktopMode, toggleFullscreen,
-    isElectron, toggleDesktopMode, handleAddNoteCentered, focusedItemId,
-    undo, redo,
-  ])
+  // Global keyboard shortcuts (chords, undo/redo, arrow-key nudge, Esc,
+  // Delete, `?`). See src/hooks/useKeyboardShortcuts.js for the full map.
+  useKeyboardShortcuts({
+    items,
+    selectedId,
+    setSelectedId,
+    removeItem,
+    updateItem,
+    undo,
+    redo,
+    isElectron,
+    toggleFullscreen,
+    desktopMode,
+    setDesktopMode,
+    toggleDesktopMode,
+    focusedItemId,
+    setFocusedItemId,
+    setManualToolbarOverride,
+    onAddNoteCentered: handleAddNoteCentered,
+    toolbarRef,
+    setShortcutsOpen,
+  })
 
   // Click on empty canvas deselects.
   function handleCanvasMouseDown(e) {
@@ -741,10 +466,7 @@ export default function App() {
       )}
 
       {items.length === 0 && !isElectron && (
-        <EmptyState
-          onSampleBoard={handleSampleBoard}
-          onAddNote={handleAddNote}
-        />
+        <EmptyState onSampleBoard={handleSampleBoard} onAddNote={handleAddNote} />
       )}
 
       {/*
@@ -766,10 +488,7 @@ export default function App() {
             item={item}
             selected={selectedId === item.id}
             onUpdate={updateItem}
-            onRemove={(id) => {
-              removeItem(id)
-              if (selectedId === id) setSelectedId(null)
-            }}
+            onRemove={handleRemoveItem}
             onFocus={bringToFront}
             onSelect={setSelectedId}
             onDuplicate={duplicateItem}
@@ -778,8 +497,11 @@ export default function App() {
             snapGrid={snapGrid}
             boardOpacity={boardOpacity}
             focused={focusedItemId === item.id}
-            onRequestFocus={item.type === 'note' ? undefined : () => setFocusedItemId(item.id)}
-            onExitFocus={() => setFocusedItemId(null)}
+            // BoardItem itself skips Focus mode for notes (both on
+            // double-click and in the overlay), so the same stable
+            // callback is safe to pass for every item type.
+            onRequestFocus={handleRequestFocus}
+            onExitFocus={handleExitFocus}
             isElectron={isElectron}
           />
         </ErrorBoundary>
@@ -791,7 +513,10 @@ export default function App() {
         onAddVideo={handleAddVideo}
         onAddNote={handleAddNote}
         onAddLink={handleAddLink}
-        onClear={() => { clearBoard(); setSelectedId(null) }}
+        onClear={() => {
+          clearBoard()
+          setSelectedId(null)
+        }}
         onSampleBoard={handleSampleBoard}
         onTidy={handleTidy}
         onUndo={undo}
@@ -860,7 +585,9 @@ export default function App() {
             lineHeight: 1.4,
           }}
         >
-          <span aria-hidden style={{ fontSize: 16 }}>⚠️</span>
+          <span aria-hidden style={{ fontSize: 16 }}>
+            ⚠️
+          </span>
           <span style={{ flex: 1 }}>
             {storageError === 'quota'
               ? 'Local storage is full — new changes aren’t being saved. Export a backup, then use Clear to free space.'

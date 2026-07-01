@@ -39,10 +39,16 @@ jobs:
       - name: Build Windows installer
         run: npm run build:desktop -- --publish never
 
-      - name: Publish installer to the GitHub Release
+      # latest.yml + the .blockmap are the electron-updater feed: installed
+      # apps poll latest.yml on the Releases page to discover new versions
+      # and use the blockmap for differential downloads. Without them,
+      # auto-update silently no-ops.
+      - name: Publish installer and update feed to the GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             release/*.exe
+            release/*.blockmap
+            release/latest.yml
           fail_on_unmatched_files: true
           generate_release_notes: true

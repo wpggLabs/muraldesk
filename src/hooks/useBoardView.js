@@ -31,8 +31,8 @@ const DEFAULT_VIEW = Object.freeze({ boardOpacity: 1, focusMode: false })
 export function boardOpacityIcon(o) {
   if (o >= 0.875) return '●' // 100%
   if (o >= 0.625) return '◕' // 75%
-  if (o >= 0.4)   return '◐' // 50%
-  return '◔'                  // 30%
+  if (o >= 0.4) return '◐' // 50%
+  return '◔' // 30%
 }
 
 function clampOpacity(n) {
@@ -86,14 +86,10 @@ export function useBoardView() {
 
   const cycleBoardOpacity = useCallback(() => {
     setView((prev) => {
-      const idx = BOARD_OPACITY_STEPS.findIndex(
-        (s) => Math.abs(s - prev.boardOpacity) < 0.001,
-      )
+      const idx = BOARD_OPACITY_STEPS.findIndex((s) => Math.abs(s - prev.boardOpacity) < 0.001)
       // If the current value isn't one of our steps (e.g. an external
       // hand-edit), fall back to step 0 so the next click goes to 0.75.
-      const next = BOARD_OPACITY_STEPS[
-        (idx === -1 ? 0 : idx + 1) % BOARD_OPACITY_STEPS.length
-      ]
+      const next = BOARD_OPACITY_STEPS[(idx === -1 ? 0 : idx + 1) % BOARD_OPACITY_STEPS.length]
       return { ...prev, boardOpacity: next }
     })
   }, [])

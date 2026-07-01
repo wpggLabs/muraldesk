@@ -1,6 +1,5 @@
 const createId = () =>
-  globalThis.crypto?.randomUUID?.() ??
-  `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
 
 const SAMPLE_SVG = `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" preserveAspectRatio="xMidYMid slice">
@@ -49,9 +48,12 @@ export function buildSampleItems(opts = {}) {
     const cx = vw / 2
     const cy = vh / 2
 
-    const imgW = 280, imgH = 200
-    const linkW = 260, linkH = 160
-    const noteW = 200, noteH = 110
+    const imgW = 280,
+      imgH = 200
+    const linkW = 260,
+      linkH = 160
+    const noteW = 200,
+      noteH = 110
 
     return [
       {

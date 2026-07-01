@@ -27,7 +27,8 @@ export default function EmptyState({ onSampleBoard, onAddNote }) {
           width: 56,
           height: 56,
           borderRadius: 14,
-          background: 'linear-gradient(135deg, rgba(var(--accent-rgb), 0.18), rgba(var(--accent-rgb), 0.06))',
+          background:
+            'linear-gradient(135deg, rgba(var(--accent-rgb), 0.18), rgba(var(--accent-rgb), 0.06))',
           border: '1px solid var(--border)',
           display: 'flex',
           alignItems: 'center',
@@ -62,7 +63,8 @@ export default function EmptyState({ onSampleBoard, onAddNote }) {
           marginBottom: 22,
         }}
       >
-        Pin anything to your visual desk. Drag, resize, and arrange — everything stays on your machine.
+        Pin anything to your visual desk. Drag, resize, and arrange — everything stays on your
+        machine.
       </p>
 
       <div
@@ -78,8 +80,8 @@ export default function EmptyState({ onSampleBoard, onAddNote }) {
           type="button"
           onClick={onSampleBoard}
           style={primaryBtn}
-          onMouseEnter={(e) => e.currentTarget.style.background = 'var(--accent-hover)'}
-          onMouseLeave={(e) => e.currentTarget.style.background = 'var(--accent)'}
+          onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-hover)')}
+          onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--accent)')}
         >
           Try a sample board
         </button>
@@ -160,5 +162,6 @@ const secondaryBtn = {
   fontWeight: 500,
   cursor: 'pointer',
   letterSpacing: 0.1,
-  transition: 'background var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out)',
+  transition:
+    'background var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out)',
 }

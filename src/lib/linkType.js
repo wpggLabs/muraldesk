@@ -197,7 +197,10 @@ function extractVimeo(parsed, host) {
     // videos used 4-5 digit IDs, modern ones use 9-10).
     const segs = parsed.pathname.split('/').filter(Boolean)
     for (let i = segs.length - 1; i >= 0; i--) {
-      if (/^\d{4,12}$/.test(segs[i])) { id = segs[i]; break }
+      if (/^\d{4,12}$/.test(segs[i])) {
+        id = segs[i]
+        break
+      }
     }
   }
   if (!id) return null
@@ -207,8 +210,7 @@ function extractVimeo(parsed, host) {
   // pointerEvents to allow hover/click on the iframe; Vimeo's default
   // controls reappear when you mouse over the player there.
   const embedSrc =
-    `https://player.vimeo.com/video/${id}` +
-    `?autoplay=1&muted=1&loop=1&background=1&dnt=1`
+    `https://player.vimeo.com/video/${id}` + `?autoplay=1&muted=1&loop=1&background=1&dnt=1`
   const watchUrl = `https://vimeo.com/${id}`
   return { videoId: id, embedSrc, watchUrl }
 }
@@ -335,8 +337,7 @@ function extractCodePen(parsed, host) {
   // too small for it and an editor on a draggable card invites focus
   // races with react-rnd).
   const embedSrc =
-    `https://codepen.io/${user}/embed/${slug}` +
-    `?default-tab=result&editable=false&theme-id=dark`
+    `https://codepen.io/${user}/embed/${slug}` + `?default-tab=result&editable=false&theme-id=dark`
   const watchUrl = `https://codepen.io/${user}/pen/${slug}`
   return { embedSrc, watchUrl, user, slug }
 }

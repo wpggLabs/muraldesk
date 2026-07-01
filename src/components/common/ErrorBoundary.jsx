@@ -62,8 +62,8 @@ export default class ErrorBoundary extends Component {
       >
         <div style={{ fontSize: 18, fontWeight: 600 }}>Something went wrong.</div>
         <div style={{ maxWidth: 420, color: 'var(--text-muted, #8a8a9a)', fontSize: 14 }}>
-          muraldesk hit an unexpected error. Your saved board is still on disk —
-          reloading usually recovers it.
+          muraldesk hit an unexpected error. Your saved board is still on disk — reloading usually
+          recovers it.
         </div>
         <button
           onClick={() => window.location.reload()}
