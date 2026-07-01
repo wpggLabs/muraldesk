@@ -10,7 +10,10 @@
 [![React 18](https://img.shields.io/badge/React-18-20232A?logo=react&logoColor=61DAFB&style=flat-square)](https://react.dev/)
 [![Vite 5](https://img.shields.io/badge/Vite-5-1B1B20?logo=vite&logoColor=FFD028&style=flat-square)](https://vitejs.dev/)
 [![Local-first](https://img.shields.io/badge/Local--first-✓-22A06B?style=flat-square)](#local-first-storage)
+[![CI](https://github.com/wpggLabs/MuralDesk/actions/workflows/ci.yml/badge.svg)](https://github.com/wpggLabs/MuralDesk/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22A06B?style=flat-square)](LICENSE)
+
+[![Download for Windows](https://img.shields.io/badge/Download-Windows_installer-6c63ff?style=flat-square&logo=windows&logoColor=white)](https://github.com/wpggLabs/MuralDesk/releases/latest)
 
 <br />
 
@@ -22,7 +25,8 @@
   <a href="#core-features">Features</a> ·
   <a href="#desktop-mode">Desktop Mode</a> ·
   <a href="#smart-link-behavior">Smart Embeds</a> ·
-  <a href="#run-locally">Install</a> ·
+  <a href="#download">Download</a> ·
+  <a href="#run-locally">Build</a> ·
   <a href="#demo-flow">Demo</a> ·
   <a href="#roadmap">Roadmap</a>
 </sub>
@@ -45,6 +49,18 @@ MuralDesk gives them one quiet wall — pinned *next to* the work, not on top of
 
 ---
 
+## Download
+
+Prebuilt **Windows installers** are published on the [**Releases**](https://github.com/wpggLabs/MuralDesk/releases/latest) page.
+
+1. Download `MuralDesk-Setup-<version>.exe` from the latest release.
+2. Run it. The installer is **unsigned**, so Windows SmartScreen may warn on first launch — click **More info → Run anyway**.
+3. Launch MuralDesk from the Start menu.
+
+Each release is built automatically from a version tag (see [Releasing](#releasing)). No release yet, or on macOS / Linux? Build it yourself with [`npm run build:desktop`](#run-locally), or just open the web app in any browser.
+
+---
+
 ## Core features
 
 ### Desktop overlay
@@ -60,6 +76,7 @@ MuralDesk gives them one quiet wall — pinned *next to* the work, not on top of
 - **Links** — see Smart link behavior below.
 - Per-card **hover-only** controls: opacity · fit (cover / contain) · lock · duplicate · delete.
 - **Tidy** shelf-packs every card into a clean grid inside the viewport.
+- **Undo / redo** (`Ctrl/Cmd + Z` · `Ctrl/Cmd + Shift + Z`) for moves, resizes, styling, note edits, and Tidy.
 - **Focus mode** centers and enlarges a card with a dimmed backdrop. `Esc` to exit.
 - Snap guides while dragging, with a soft 24 px grid.
 - Board opacity, theme, and accent controls in the toolbar.
@@ -187,6 +204,31 @@ npm run build:desktop:dir
 
 The installer is unsigned by default — see [Current limitations](#current-limitations).
 
+### Develop
+
+```bash
+npm run lint     # ESLint (React + hooks)
+npm test         # Vitest unit tests
+npm run build    # production web build
+```
+
+CI runs lint, tests, and the web build on every push and pull request.
+
+---
+
+## Releasing
+
+Releases are cut from version tags. Bump the version, tag, and push:
+
+```bash
+npm version patch          # or minor / major — updates package.json and tags
+git push --follow-tags
+```
+
+Pushing a `v*.*.*` tag triggers the **Release** workflow, which builds the
+Windows installer and uploads `MuralDesk-Setup-<version>.exe` to the matching
+[GitHub Release](https://github.com/wpggLabs/MuralDesk/releases) automatically.
+
 ---
 
 ## Demo flow
@@ -194,7 +236,7 @@ The installer is unsigned by default — see [Current limitations](#current-limi
 1. Open MuralDesk.
 2. Click **✨ Sample** in the toolbar.
 3. Click **▦ Tidy** to shelf-pack everything into a clean grid.
-4. Drag and resize a few cards. Hover one and drop its opacity to ~40%.
+4. Drag and resize a few cards. Hover one and drop its opacity to ~40%. Press `Ctrl/Cmd + Z` to undo.
 5. Add a smart embed — paste a YouTube, Vimeo, SoundCloud, Spotify, or CodePen URL. Toggle **Interact** to play.
 6. Press `Ctrl/Cmd + Shift + D` to enter **Desktop Mode**.
 7. Click empty space to confirm it passes through to whatever's behind.

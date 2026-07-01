@@ -168,3 +168,8 @@ src-tauri/target/
 tmp/
 temp/
 .cache/
+
+# Local AI-assist / editor working notes (never committed)
+AGENTS.md
+CLAUDE.md
+.claude/

@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Layout-only export and auto-detecting import with link-URL re-sanitization.
 - System tray with show/hide, Desktop Mode toggle, startup options, and quit.
 - Snap-to-grid, Tidy (shelf-pack), Focus mode, board opacity, theming, and accents.
+- Undo / redo (`Ctrl/Cmd+Z` · `Ctrl/Cmd+Shift+Z`) for moves, resizes, styling, notes, and Tidy.
+- In-app toast notifications and a themed confirm dialog (replacing native `alert`/`confirm`).
 - Keyboard shortcuts and an in-app shortcuts help modal.
 - Installable PWA with an offline app shell and a branded icon set.
 
