@@ -83,14 +83,13 @@ self.addEventListener('fetch', (event) => {
   // Same-origin only; cross-origin requests pass through.
   if (url.origin !== self.location.origin) return
 
-  // Never intercept Vite dev / Replit workspace endpoints.
+  // Never intercept Vite dev endpoints.
   if (
     url.pathname.startsWith('/@vite') ||
     url.pathname.startsWith('/@react-refresh') ||
     url.pathname.startsWith('/@id') ||
     url.pathname.startsWith('/@fs') ||
     url.pathname.startsWith('/node_modules/') ||
-    url.pathname.includes('/__replco/') ||
     url.searchParams.has('hmr')
   ) {
     return

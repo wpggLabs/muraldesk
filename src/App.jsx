@@ -17,10 +17,11 @@ import {
   MAX_TOTAL_BYTES,
   MAX_IMPORT_FILE_BYTES,
 } from './lib/backup'
-import BoardItem from './components/BoardItem'
-import Toolbar from './components/Toolbar'
-import EmptyState from './components/EmptyState'
-import ShortcutsModal from './components/ShortcutsModal'
+import BoardItem from './components/board/BoardItem'
+import Toolbar from './components/chrome/Toolbar'
+import EmptyState from './components/chrome/EmptyState'
+import ShortcutsModal from './components/chrome/ShortcutsModal'
+import ErrorBoundary from './components/common/ErrorBoundary'
 
 export default function App() {
   const {
@@ -35,6 +36,8 @@ export default function App() {
     duplicateItem,
     exportLayout,
     importLayout,
+    storageError,
+    dismissStorageError,
   } = useBoard()
 
   const [selectedId, setSelectedId] = useState(null)
@@ -296,11 +299,9 @@ export default function App() {
       if (!ok) return
     }
     const PAD_X = 24
-    const PAD_Y = 24
     const TOP_Y = 130
     const GAP = 24
     const vw = typeof window !== 'undefined' ? window.innerWidth : 1280
-    const vh = typeof window !== 'undefined' ? window.innerHeight : 800
     const maxRight = Math.max(PAD_X + 200, vw - PAD_X)
     let cursorX = PAD_X
     let cursorY = TOP_Y
@@ -713,27 +714,36 @@ export default function App() {
         We forward mouse-down on empty canvas via the root element above.
       */}
       {items.map((item) => (
-        <BoardItem
+        // Per-item boundary: a single malformed card (bad imported data,
+        // a broken embed) fails silently (fallback={null}) instead of
+        // crashing the whole board. We log which item id died for
+        // local debugging.
+        <ErrorBoundary
           key={item.id}
-          item={item}
-          selected={selectedId === item.id}
-          onUpdate={updateItem}
-          onRemove={(id) => {
-            removeItem(id)
-            if (selectedId === id) setSelectedId(null)
-          }}
-          onFocus={bringToFront}
-          onSelect={setSelectedId}
-          onDuplicate={duplicateItem}
-          onHoverChange={handleItemHoverChange}
-          snap={snap}
-          snapGrid={snapGrid}
-          boardOpacity={boardOpacity}
-          focused={focusedItemId === item.id}
-          onRequestFocus={item.type === 'note' ? undefined : () => setFocusedItemId(item.id)}
-          onExitFocus={() => setFocusedItemId(null)}
-          isElectron={isElectron}
-        />
+          fallback={null}
+          onError={(err) => console.error(`[muraldesk] Item ${item.id} failed to render:`, err)}
+        >
+          <BoardItem
+            item={item}
+            selected={selectedId === item.id}
+            onUpdate={updateItem}
+            onRemove={(id) => {
+              removeItem(id)
+              if (selectedId === id) setSelectedId(null)
+            }}
+            onFocus={bringToFront}
+            onSelect={setSelectedId}
+            onDuplicate={duplicateItem}
+            onHoverChange={handleItemHoverChange}
+            snap={snap}
+            snapGrid={snapGrid}
+            boardOpacity={boardOpacity}
+            focused={focusedItemId === item.id}
+            onRequestFocus={item.type === 'note' ? undefined : () => setFocusedItemId(item.id)}
+            onExitFocus={() => setFocusedItemId(null)}
+            isElectron={isElectron}
+          />
+        </ErrorBoundary>
       ))}
 
       <Toolbar
@@ -778,6 +788,56 @@ export default function App() {
         onClose={() => setShortcutsOpen(false)}
         isElectron={isElectron}
       />
+
+      {/* Persistence warning. Shown when a board write failed — most
+          importantly on localStorage quota exhaustion, where edits stop
+          being saved silently. Non-blocking, dismissible, and rendered
+          above everything so the user notices before losing work. */}
+      {storageError && (
+        <div
+          role="alert"
+          style={{
+            position: 'fixed',
+            top: 12,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 100000,
+            maxWidth: 'min(560px, calc(100vw - 32px))',
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: 12,
+            padding: '12px 14px',
+            borderRadius: 'var(--radius)',
+            background: 'var(--surface-glass-strong)',
+            border: '1px solid var(--danger)',
+            boxShadow: 'var(--shadow)',
+            backdropFilter: 'blur(12px)',
+            color: 'var(--text)',
+            fontSize: 13,
+            lineHeight: 1.4,
+          }}
+        >
+          <span aria-hidden style={{ fontSize: 16 }}>⚠️</span>
+          <span style={{ flex: 1 }}>
+            {storageError === 'quota'
+              ? 'Local storage is full — new changes aren’t being saved. Export a backup, then use Clear to free space.'
+              : 'Couldn’t save your board to local storage. Recent changes may not persist across a refresh.'}
+          </span>
+          <button
+            onClick={dismissStorageError}
+            aria-label="Dismiss warning"
+            style={{
+              background: 'transparent',
+              color: 'var(--text-muted)',
+              fontSize: 16,
+              lineHeight: 1,
+              padding: 2,
+            }}
+          >
+            ×
+          </button>
+        </div>
+      )}
     </div>
   )
 }

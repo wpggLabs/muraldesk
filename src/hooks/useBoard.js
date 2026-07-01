@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { saveBlob, getBlob, deleteBlob, clearAllBlobs } from '../lib/mediaStore'
+import { normalizeItems } from '../lib/validateItems'
 
 const createId = () =>
   globalThis.crypto?.randomUUID?.() ??
@@ -16,9 +17,14 @@ function loadBoard() {
   }
 }
 
+// Returns { ok } or { ok: false, reason }. Persistence is best-effort,
+// but we distinguish a quota-exceeded failure so the UI can warn the
+// user their work has stopped saving (the in-memory board still works;
+// a refresh would lose everything written after the quota was hit).
 function saveBoard(items) {
+  let persisted
   try {
-    const persisted = items.map((item) => {
+    persisted = items.map((item) => {
       if (item.mediaId) {
         const { src, ...rest } = item
         return rest
@@ -26,7 +32,17 @@ function saveBoard(items) {
       return item
     })
     localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted))
-  } catch {}
+    return { ok: true }
+  } catch (err) {
+    // QuotaExceededError name/code varies across browsers; check both.
+    const quota =
+      err &&
+      (err.name === 'QuotaExceededError' ||
+        err.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+        err.code === 22 ||
+        err.code === 1014)
+    return { ok: false, reason: quota ? 'quota' : 'unknown' }
+  }
 }
 
 function revokeIfBlob(url) {
@@ -50,6 +66,10 @@ async function hydrateMediaSrcs(itemList) {
 
 export function useBoard() {
   const [items, setItems] = useState(loadBoard)
+  // Non-null when the last persist attempt failed. 'quota' means storage
+  // is full (user should export + clear); 'unknown' is any other write
+  // failure. App surfaces this as a dismissible banner.
+  const [storageError, setStorageError] = useState(null)
   // Token bumped on every importLayout so a slow hydrate from an older import
   // can't patch stale src into newer state.
   const importTokenRef = useRef(0)
@@ -80,7 +100,13 @@ export function useBoard() {
   }, [])
 
   useEffect(() => {
-    saveBoard(items)
+    const result = saveBoard(items)
+    // Only touch state when the status actually changes, so a persistent
+    // quota failure doesn't re-render on every board edit.
+    setStorageError((prev) => {
+      const next = result.ok ? null : result.reason
+      return prev === next ? prev : next
+    })
   }, [items])
 
   const addItem = useCallback((type, data = {}) => {
@@ -228,8 +254,11 @@ export function useBoard() {
   // for the items being dropped). Re-hydrates media from IDB for items the
   // new layout still references. Cancellable via importTokenRef so a slow
   // hydrate from an older import can't patch stale state.
-  const importLayout = useCallback(async (newItems) => {
-    if (!Array.isArray(newItems)) throw new Error('Invalid layout: items is not an array')
+  const importLayout = useCallback(async (rawItems) => {
+    if (!Array.isArray(rawItems)) throw new Error('Invalid layout: items is not an array')
+    // Clamp geometry + drop unknown types / id-less entries so an
+    // untrusted file can never place an unrenderable or off-screen card.
+    const newItems = normalizeItems(rawItems)
     const token = ++importTokenRef.current
 
     const newMediaIds = new Set(
@@ -269,5 +298,7 @@ export function useBoard() {
     duplicateItem,
     exportLayout,
     importLayout,
+    storageError,
+    dismissStorageError: useCallback(() => setStorageError(null), []),
   }
 }

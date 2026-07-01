@@ -1,0 +1,57 @@
+import { describe, it, expect } from 'vitest'
+import { normalizeItem, normalizeItems } from '../validateItems'
+
+describe('normalizeItem', () => {
+  it('drops items with no id or unknown type', () => {
+    expect(normalizeItem(null)).toBeNull()
+    expect(normalizeItem({ type: 'note' })).toBeNull() // no id
+    expect(normalizeItem({ id: 'a', type: 'gremlin' })).toBeNull()
+    expect(normalizeItem({ id: '', type: 'note' })).toBeNull()
+  })
+
+  it('falls back to defaults for non-finite geometry (NaN / Infinity / undefined)', () => {
+    const n = normalizeItem({ id: 'a', type: 'note', x: NaN, y: Infinity, width: 'x', height: undefined })
+    expect(n.x).toBe(40) // NaN → default x
+    expect(Number.isFinite(n.y)).toBe(true) // Infinity → clamped to MAX_COORD
+    expect(n.width).toBe(280) // 'x' → NaN → default width
+    expect(n.height).toBe(200) // undefined → default height
+  })
+
+  it('treats a finite-but-tiny value as a clamp, not a fallback', () => {
+    // Number(null) === 0, which is finite and below MIN_SIZE, so it
+    // clamps up to the minimum rather than using the default.
+    const n = normalizeItem({ id: 'a', type: 'note', height: null })
+    expect(n.height).toBe(40)
+  })
+
+  it('clamps absurd sizes into range', () => {
+    const n = normalizeItem({ id: 'a', type: 'image', width: 1e9, height: 1, x: 5e6, y: -5e6 })
+    expect(n.width).toBeLessThanOrEqual(10000)
+    expect(n.height).toBeGreaterThanOrEqual(40)
+    expect(n.x).toBeLessThanOrEqual(20000)
+    expect(n.y).toBeGreaterThanOrEqual(-20000)
+  })
+
+  it('preserves valid items and extra fields', () => {
+    const n = normalizeItem({ id: 'a', type: 'link', x: 10, y: 20, width: 300, height: 200, url: 'https://x.com' })
+    expect(n).toMatchObject({ id: 'a', type: 'link', x: 10, y: 20, width: 300, height: 200, url: 'https://x.com' })
+  })
+})
+
+describe('normalizeItems', () => {
+  it('returns [] for non-arrays', () => {
+    expect(normalizeItems(null)).toEqual([])
+    expect(normalizeItems({})).toEqual([])
+  })
+
+  it('filters out unsalvageable entries', () => {
+    const out = normalizeItems([
+      { id: 'a', type: 'note', x: 1, y: 1, width: 100, height: 100 },
+      { id: 'b', type: 'bogus' },
+      null,
+      { type: 'note' },
+    ])
+    expect(out).toHaveLength(1)
+    expect(out[0].id).toBe('a')
+  })
+})

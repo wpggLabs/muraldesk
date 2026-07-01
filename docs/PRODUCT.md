@@ -56,12 +56,12 @@ Three components do the heavy lifting:
 - **Local-first without compromise.** No accounts, no telemetry. Cross-machine portability is solved by an explicit single-file backup, not by a cloud.
 - **Ambient-first UX.** Hover-only mini-toolbars, opacity sliders, looping muted videos by default, an Interact toggle on embeds. Designed to fade into the background.
 - **Strict link safety.** Per-provider host allow-lists, strict ID/slug regex for every embed, protocol whitelist (`http(s)` only) enforced on paste *and* on import.
-- **Tiny.** ~80 KB gzipped renderer; four runtime dependencies (`react`, `react-dom`, `react-rnd`, `uuid`).
+- **Tiny.** ~80 KB gzipped renderer; three runtime dependencies (`react`, `react-dom`, `react-rnd`).
 - **Runs as both a desktop app and a PWA.** Same board, same shortcuts, same files.
 
 ---
 
-## MVP scope (what's in the buildathon build)
+## Scope (what's in the current build)
 
 - Add / move / resize / lock / duplicate / delete cards.
 - Image, video, note, and link cards.
@@ -82,7 +82,7 @@ Three components do the heavy lifting:
 - **Not a full wallpaper engine.** The overlay is a transparent window drawn *on top of* the desktop, not a true OS shell layer drawn *under* desktop icons.
 - **Multi-monitor is single-window.** Current-display and all-displays modes ship today; **independent boards per monitor are not available yet** — that's roadmap.
 - **Windows installer is unsigned**, so SmartScreen warns first-time users.
-- **Electron desktop must be tested on a real desktop OS.** Replit's container lacks the GUI / GTK / Chromium libraries Electron needs at runtime; only the web / PWA preview runs on Replit.
+- **Electron desktop must be tested on a real desktop OS** (Windows, macOS, or Linux). The web / PWA build runs in any modern browser.
 - **No cloud sync, by design.** Backup is a manual, explicit step.
 - **Web-version media is per-browser-profile** (IndexedDB is per-origin / per-profile).
 - **Some link previews depend on the target site** — pages that block embedding via `X-Frame-Options` / CSP fall back to favicon + title cards.

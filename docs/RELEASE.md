@@ -49,7 +49,7 @@ This runs `npm run build:web` (Vite production build → `dist/`) and then `elec
 ### Expected output
 
 ```
-release/MuralDesk-Setup-0.1.0.exe   ← NSIS installer
+release/MuralDesk-Setup-1.0.0.exe   ← NSIS installer
 release/win-unpacked/MuralDesk.exe  ← unpacked binary
 ```
 
@@ -65,7 +65,7 @@ Produces `release/win-unpacked/MuralDesk.exe` only.
 
 ## Test the installer
 
-1. Copy `release/MuralDesk-Setup-0.1.0.exe` to a clean Windows machine (or a fresh user profile).
+1. Copy `release/MuralDesk-Setup-1.0.0.exe` to a clean Windows machine (or a fresh user profile).
 2. Double-click to install. Accept SmartScreen (see below).
 3. Launch from the Start menu — confirm the branded icon shows up.
 4. Smoke-test the regression checklist: Sample → Tidy → drag → smart embed → Desktop Mode → click-through → Backup → relaunch.
@@ -82,17 +82,9 @@ The installer is **unsigned**. First-time users will see:
 
 To proceed, the user clicks **More info → Run anyway**.
 
-This is expected for unsigned binaries. To remove the warning, MuralDesk would need an EV code-signing certificate (paid). That's deliberately out of scope for the buildathon build.
+This is expected for unsigned binaries. To remove the warning, MuralDesk would need an EV code-signing certificate (paid). That's currently out of scope.
 
 Document this clearly in any release notes — users should know what to expect.
-
----
-
-## Replit limitation
-
-Replit can run the **web/PWA preview** via `npm run dev:web` just fine.
-
-Replit **cannot launch Electron desktop**, because the container lacks the GUI / GTK / Chromium system libraries Electron needs at runtime. Always test `dev:desktop` and `build:desktop` on a real desktop OS.
 
 ---
 
@@ -115,7 +107,6 @@ Before publishing a release:
   - [ ] `Ctrl/Cmd + Shift + D` → Desktop Mode covers current display; toolbar tucks to top reveal-zone; toggle off restores prior bounds.
   - [ ] Display toggle **All** → overlay spans every monitor.
 - [ ] README screenshot links resolve (no 404s in the rendered README on GitHub).
-- [ ] `BUILDATHON_SUBMISSION.md` shortcut text is `Ctrl/Cmd + Shift + D` (not `+ F`).
 - [ ] Version bumped in `package.json` if this is a tagged release.
 - [ ] `release/MuralDesk-Setup-X.Y.Z.exe` filename matches the `package.json` version.
 
@@ -132,7 +123,7 @@ Before publishing a release:
 6. In the release notes:
    - Summarize highlights and any breaking changes.
    - Note the SmartScreen warning and how to bypass it.
-   - Link to the README and `docs/DEMO_SCRIPT.md`.
+   - Link to the README.
 7. Publish.
 
 ---
@@ -150,9 +141,6 @@ Some apps capture mouse events at the OS level (full-screen games, certain remot
 
 **Tray icon doesn't appear.**
 On some Linux distros without a status-area implementation, the tray simply isn't created (we detect this and fall back to default close-quits-app behavior). On Windows, check the overflow chevron in the system tray — Windows often hides new tray icons by default.
-
-**`dev:desktop` doesn't launch on Replit.**
-Expected. See the Replit limitation above. Use `dev:web` on Replit and a real desktop OS for Electron work.
 
 **Sample board has missing thumbnails.**
 That's a network issue (the sample uses real `http(s)` URLs). The cards still render, the embed providers handle their own thumbnails. Try again on a stable connection.

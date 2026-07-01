@@ -146,7 +146,7 @@ No backend. No auth. No analytics. No telemetry.
 
 ## Run locally
 
-> The Electron desktop build needs a real desktop OS (Windows, macOS, or Linux). **Replit can run the web/PWA preview but cannot launch Electron desktop**, because the container lacks the GUI / GTK / Chromium system libraries Electron needs at runtime.
+> The Electron desktop build needs a real desktop OS (Windows, macOS, or Linux). The web/PWA build runs in any modern browser.
 
 ### Web
 
@@ -175,7 +175,7 @@ npm run build:desktop
 Expected output:
 
 ```
-release/MuralDesk-Setup-0.1.0.exe   ← NSIS installer
+release/MuralDesk-Setup-1.0.0.exe   ← NSIS installer
 release/win-unpacked/MuralDesk.exe  ← unpacked binary
 ```
 
@@ -200,8 +200,6 @@ The installer is unsigned by default — see [Current limitations](#current-limi
 7. Click empty space to confirm it passes through to whatever's behind.
 8. Click **📦 Backup** to export a portable `.muraldesk.json` file.
 
-A second-by-second script lives in [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
-
 ---
 
 ## Current limitations
@@ -209,7 +207,7 @@ A second-by-second script lives in [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
 - **Not a full wallpaper engine.** The overlay is a transparent window drawn *on top of* the desktop, not a true OS wallpaper layer drawn *under* desktop icons.
 - **Multi-monitor is single-window.** Current-display and all-display overlays work today; **separate independent boards per monitor are not available yet**.
 - **Unsigned Windows installer.** First-time launchers see a SmartScreen warning and have to click *More info → Run anyway*. Code signing requires a paid certificate.
-- **Desktop builds need a real desktop OS.** Replit can't run Electron — use Windows, macOS, or Linux for `dev:desktop` and `build:desktop`.
+- **Desktop builds need a real desktop OS.** Use Windows, macOS, or Linux for `dev:desktop` and `build:desktop`.
 - **No cloud sync, by design.** Backup is a manual, explicit step.
 - **Web-version media is per-browser-profile.** IndexedDB is per-origin / per-profile. Use Backup to move between browsers.
 - **Some link previews depend on the target site.** Sites that block embedding via `X-Frame-Options` or `Content-Security-Policy` fall back to a favicon + title card.
@@ -227,7 +225,7 @@ A second-by-second script lives in [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
 - Wallpaper-layer experiments (Windows-first, exploratory)
 - Optional sync / sharing — *later, and strictly opt-in*; the app stays local-first by default
 
-See [`ROADMAP.md`](ROADMAP.md) for detail.
+See [`docs/ROADMAP.md`](docs/ROADMAP.md) for detail.
 
 ---
 

@@ -381,7 +381,7 @@ function createWindow() {
     // dedicated, --strictPort 5173 instance and sets ELECTRON_RENDERER_URL
     // explicitly, so this fallback only kicks in if someone launches
     // `electron .` by hand. Web dev (port 5000) is reserved for the
-    // Replit preview / browser target.
+    // web/PWA browser target.
     const devUrl = process.env.ELECTRON_RENDERER_URL || 'http://localhost:5173'
     win.loadURL(devUrl)
   } else {
@@ -694,7 +694,7 @@ function exitOverlayDisplay(win) {
 ipcMain.handle('desktop:set-fullscreen', (event, on) => {
   const win = BrowserWindow.fromWebContents(event.sender)
   if (!win || win.isDestroyed()) return false
-  if (!!on) enterOverlayDisplay(win)
+  if (on) enterOverlayDisplay(win)
   else exitOverlayDisplay(win)
   return inOverlayDisplay
 })

@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { boardOpacityIcon } from '../hooks/useBoardView'
+import { boardOpacityIcon } from '../../hooks/useBoardView'
 
 // Reveal-zone height (px from top of viewport). When the cursor is
 // within this band the toolbar shows. The Electron transparent-overlay

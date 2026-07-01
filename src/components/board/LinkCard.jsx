@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { classifyLink } from '../lib/linkType'
+import { classifyLink } from '../../lib/linkType'
 
 // Renders one of several variants depending on the URL:
 //   - youtube     → muted-loop YouTube embed (drag-friendly idle, Interact toggle)
