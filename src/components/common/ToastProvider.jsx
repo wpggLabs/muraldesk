@@ -1,0 +1,230 @@
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
+
+// In-app notification + confirmation system, replacing the native
+// alert() / confirm() dialogs (which ignore the theme, block the main
+// thread, and aren't styleable). Provides:
+//
+//   toast(message, { variant, duration })  → non-blocking notification
+//   confirm(message, { title, confirmLabel, danger })  → Promise<boolean>
+//
+// Both are exposed through useToast(). The provider renders a top-center
+// toast stack and a single modal-confirm dialog on top of everything.
+
+const ToastContext = createContext(null)
+
+let nextId = 0
+
+const VARIANT_BORDER = {
+  info: 'var(--border-strong)',
+  success: 'var(--success)',
+  warn: 'var(--accent)',
+  error: 'var(--danger)',
+}
+
+export function ToastProvider({ children }) {
+  const [toasts, setToasts] = useState([])
+  const [dialog, setDialog] = useState(null)
+  // Holds the resolve() of the pending confirm() promise so the modal
+  // buttons can settle it.
+  const resolverRef = useRef(null)
+
+  const dismiss = useCallback((id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id))
+  }, [])
+
+  const toast = useCallback(
+    (message, opts = {}) => {
+      const id = ++nextId
+      const variant = opts.variant || 'info'
+      const duration = opts.duration ?? 5000
+      setToasts((prev) => [...prev, { id, message, variant }])
+      if (duration > 0) {
+        setTimeout(() => dismiss(id), duration)
+      }
+      return id
+    },
+    [dismiss],
+  )
+
+  // Promise-based confirm. Resolves true on confirm, false on cancel /
+  // backdrop / Esc. Only one dialog is shown at a time; a second call
+  // while one is open resolves the newer promise false immediately to
+  // avoid stacking.
+  const confirm = useCallback((message, opts = {}) => {
+    if (resolverRef.current) return Promise.resolve(false)
+    return new Promise((resolve) => {
+      resolverRef.current = resolve
+      setDialog({
+        message,
+        title: opts.title || 'Confirm',
+        confirmLabel: opts.confirmLabel || 'Confirm',
+        cancelLabel: opts.cancelLabel || 'Cancel',
+        danger: !!opts.danger,
+      })
+    })
+  }, [])
+
+  const settle = useCallback((value) => {
+    const resolve = resolverRef.current
+    resolverRef.current = null
+    setDialog(null)
+    if (resolve) resolve(value)
+  }, [])
+
+  const api = useMemo(() => ({ toast, confirm }), [toast, confirm])
+
+  return (
+    <ToastContext.Provider value={api}>
+      {children}
+
+      {/* Toast stack */}
+      <div
+        aria-live="polite"
+        style={{
+          position: 'fixed',
+          top: 12,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 100000,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
+          maxWidth: 'min(560px, calc(100vw - 32px))',
+          width: 'max-content',
+          pointerEvents: 'none',
+        }}
+      >
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            role={t.variant === 'error' ? 'alert' : 'status'}
+            style={{
+              pointerEvents: 'auto',
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: 10,
+              padding: '10px 12px',
+              borderRadius: 'var(--radius)',
+              background: 'var(--surface-glass-strong)',
+              border: `1px solid ${VARIANT_BORDER[t.variant] || 'var(--border-strong)'}`,
+              boxShadow: 'var(--shadow)',
+              backdropFilter: 'blur(12px)',
+              color: 'var(--text)',
+              fontSize: 13,
+              lineHeight: 1.4,
+              animation: 'muraldesk-fade-in var(--t-med) var(--ease-out)',
+            }}
+          >
+            <span style={{ flex: 1, whiteSpace: 'pre-wrap' }}>{t.message}</span>
+            <button
+              onClick={() => dismiss(t.id)}
+              aria-label="Dismiss"
+              style={{
+                background: 'transparent',
+                color: 'var(--text-muted)',
+                fontSize: 15,
+                lineHeight: 1,
+                padding: 2,
+              }}
+            >
+              ×
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {/* Confirm modal */}
+      {dialog && (
+        <div
+          role="presentation"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) settle(false)
+          }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 100001,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 24,
+            background: 'rgba(0,0,0,0.45)',
+            backdropFilter: 'blur(2px)',
+            animation: 'muraldesk-overlay-in var(--t-med) var(--ease-out)',
+          }}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-label={dialog.title}
+            style={{
+              width: 'min(440px, 100%)',
+              padding: 20,
+              borderRadius: 'var(--radius-lg)',
+              background: 'var(--surface)',
+              border: '1px solid var(--border-strong)',
+              boxShadow: 'var(--shadow-lg)',
+              animation: 'muraldesk-dialog-in var(--t-med) var(--ease-out)',
+            }}
+          >
+            <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 8 }}>{dialog.title}</div>
+            <div
+              style={{
+                fontSize: 13,
+                lineHeight: 1.5,
+                color: 'var(--text-muted)',
+                whiteSpace: 'pre-wrap',
+                marginBottom: 18,
+              }}
+            >
+              {dialog.message}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button
+                onClick={() => settle(false)}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: 'var(--radius)',
+                  background: 'var(--btn-idle)',
+                  color: 'var(--text)',
+                  fontSize: 13,
+                }}
+              >
+                {dialog.cancelLabel}
+              </button>
+              <button
+                autoFocus
+                onClick={() => settle(true)}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: 'var(--radius)',
+                  background: dialog.danger ? 'var(--danger)' : 'var(--accent)',
+                  color: '#fff',
+                  fontSize: 13,
+                  fontWeight: 600,
+                }}
+              >
+                {dialog.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </ToastContext.Provider>
+  )
+}
+
+// Always returns a usable API. If the provider is somehow absent (e.g. a
+// unit test rendering a component in isolation), fall back to the native
+// dialogs so calls still work rather than throwing.
+export function useToast() {
+  const ctx = useContext(ToastContext)
+  if (ctx) return ctx
+  return {
+    toast: (msg) => {
+      if (typeof window !== 'undefined') window.alert(msg)
+    },
+    confirm: (msg) =>
+      Promise.resolve(typeof window !== 'undefined' ? window.confirm(msg) : false),
+  }
+}

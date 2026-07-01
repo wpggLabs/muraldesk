@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { boardOpacityIcon } from '../../hooks/useBoardView'
+import { useToast } from '../common/ToastProvider'
 
 // Reveal-zone height (px from top of viewport). When the cursor is
 // within this band the toolbar shows. The Electron transparent-overlay
@@ -95,6 +96,7 @@ function Toolbar({
   // App so the `?` key shortcut and the pill can both toggle it.
   onOpenShortcuts,
 }, ref) {
+  const { toast, confirm } = useToast()
   const imageInputRef = useRef(null)
   const videoInputRef = useRef(null)
   const importInputRef = useRef(null)
@@ -341,7 +343,7 @@ function Toolbar({
     if (schemeMatch) {
       const scheme = schemeMatch[1].toLowerCase()
       if (scheme !== 'http' && scheme !== 'https') {
-        alert('Only http and https URLs are allowed.')
+        toast('Only http and https URLs are allowed.', { variant: 'error' })
         return
       }
     } else {
@@ -350,11 +352,11 @@ function Toolbar({
     try {
       const parsed = new URL(url)
       if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-        alert('Only http and https URLs are allowed.')
+        toast('Only http and https URLs are allowed.', { variant: 'error' })
         return
       }
     } catch {
-      alert('That does not look like a valid URL.')
+      toast('That does not look like a valid URL.', { variant: 'error' })
       return
     }
     onAddLink(url, linkTitle.trim(), linkDesc.trim())
@@ -463,7 +465,14 @@ function Toolbar({
         <PillBtn
           icon="🗑"
           label="Clear"
-          onClick={() => { if (confirm('Clear all items from the board?')) onClear() }}
+          onClick={async () => {
+            const ok = await confirm('Clear all items from the board? This cannot be undone.', {
+              title: 'Clear board',
+              confirmLabel: 'Clear',
+              danger: true,
+            })
+            if (ok) onClear()
+          }}
           danger
         />
       </>

@@ -22,6 +22,7 @@ import Toolbar from './components/chrome/Toolbar'
 import EmptyState from './components/chrome/EmptyState'
 import ShortcutsModal from './components/chrome/ShortcutsModal'
 import ErrorBoundary from './components/common/ErrorBoundary'
+import { useToast } from './components/common/ToastProvider'
 
 export default function App() {
   const {
@@ -39,6 +40,10 @@ export default function App() {
     storageError,
     dismissStorageError,
   } = useBoard()
+
+  // In-app notifications + confirmations (themed, non-blocking) in place
+  // of native alert()/confirm().
+  const { toast, confirm } = useToast()
 
   const [selectedId, setSelectedId] = useState(null)
 
@@ -290,11 +295,12 @@ export default function App() {
   // Confirmation gate: > 10 items prompts before applying. The cycle
   // is intentionally non-undoable because we don't own undo history;
   // the prompt is the safety net.
-  const handleTidy = useCallback(() => {
+  const handleTidy = useCallback(async () => {
     if (!items.length) return
     if (items.length > 10) {
-      const ok = confirm(
+      const ok = await confirm(
         `Tidy will rearrange ${items.length} items into a clean grid. Continue?`,
+        { title: 'Tidy board', confirmLabel: 'Tidy' },
       )
       if (!ok) return
     }
@@ -329,7 +335,7 @@ export default function App() {
       cursorX += w + GAP
       if (h > rowHeight) rowHeight = h
     }
-  }, [items, updateItem])
+  }, [items, updateItem, confirm])
 
   const handleSampleBoard = useCallback(() => {
     // Always use the minimal sample (one image, one link, one small
@@ -373,7 +379,7 @@ export default function App() {
       result = await buildBackup(layout.items)
     } catch (err) {
       console.error(err)
-      alert('Could not build backup.')
+      toast('Could not build backup.', { variant: 'error' })
       return
     }
     const { payload, totalBytes, skipped, blobCount } = result
@@ -404,7 +410,10 @@ export default function App() {
       warnings.push(`Backup payload is ${formatBytes(totalBytes)} of media (~${formatBytes(Math.round(totalBytes * 1.34))} on disk).`)
     }
     if (warnings.length) {
-      const ok = confirm(`${warnings.join('\n\n')}\n\nContinue with the backup?`)
+      const ok = await confirm(`${warnings.join('\n\n')}\n\nContinue with the backup?`, {
+        title: 'Backup',
+        confirmLabel: 'Continue',
+      })
       if (!ok) return
     }
 
@@ -422,12 +431,12 @@ export default function App() {
 
     // Reassuring tail message (non-blocking) so the user knows what
     // they got — count items vs. media to make the difference clear.
-    if (blobCount > 0 || skipped.length > 0) {
-      console.info(
-        `[muraldesk] Backup created — ${payload.items.length} item(s), ${blobCount} media blob(s) (${formatBytes(totalBytes)}), ${skipped.length} skipped.`
-      )
-    }
-  }, [exportLayout])
+    toast(
+      `Backup created — ${payload.items.length} item(s), ${blobCount} media blob(s)` +
+        (skipped.length ? `, ${skipped.length} skipped` : ''),
+      { variant: 'success' },
+    )
+  }, [exportLayout, confirm, toast])
 
   // Single Import handler that auto-detects layout-only vs. backup
   // payloads via isBackupPayload(). Backup files restore media to
@@ -442,7 +451,7 @@ export default function App() {
     // We don't yet know which kind of file we have, so allow up to
     // the larger of the two and decide after parsing.
     if (file.size > MAX_IMPORT_FILE_BYTES) {
-      alert(`File is too large (${formatBytes(file.size)}). Max ${formatBytes(MAX_IMPORT_FILE_BYTES)}.`)
+      toast(`File is too large (${formatBytes(file.size)}). Max ${formatBytes(MAX_IMPORT_FILE_BYTES)}.`, { variant: 'error' })
       return
     }
     const reader = new FileReader()
@@ -452,7 +461,7 @@ export default function App() {
         parsed = JSON.parse(reader.result)
       } catch (err) {
         console.error(err)
-        alert('Could not read that file (not valid JSON).')
+        toast('Could not read that file (not valid JSON).', { variant: 'error' })
         return
       }
 
@@ -475,30 +484,35 @@ export default function App() {
       // ── Backup (.muraldesk.json) path ──
       if (isBackupPayload(parsed)) {
         if (!Array.isArray(parsed.items)) {
-          alert('Backup file is missing its items list.')
+          toast('Backup file is missing its items list.', { variant: 'error' })
           return
         }
         if (parsed.items.length > MAX_IMPORT_ITEMS) {
-          alert(`Backup has too many items (${parsed.items.length}). Max is ${MAX_IMPORT_ITEMS}.`)
+          toast(`Backup has too many items (${parsed.items.length}). Max is ${MAX_IMPORT_ITEMS}.`, { variant: 'error' })
           return
         }
         const mediaCount = Object.keys(parsed.media || {}).length
         const ok = items.length === 0
           ? true
-          : confirm(`Replace your current board with backup contents (${parsed.items.length} item(s) + ${mediaCount} media)?`)
+          : await confirm(
+              `Replace your current board with backup contents (${parsed.items.length} item(s) + ${mediaCount} media)?`,
+              { title: 'Import backup', confirmLabel: 'Replace', danger: true },
+            )
         if (!ok) return
         let restoreResult
         try {
           restoreResult = await restoreBackup({ ...parsed, items: sanitize(parsed.items) })
         } catch (err) {
           console.error(err)
-          alert(`Could not restore backup: ${err.message}`)
+          toast(`Could not restore backup: ${err.message}`, { variant: 'error' })
           return
         }
         await importLayout(restoreResult.items)
         setSelectedId(null)
         if (restoreResult.mediaFailures > 0) {
-          alert(`Restored ${restoreResult.items.length} item(s). ${restoreResult.mediaFailures} media reference(s) could not be decoded; their items show without media.`)
+          toast(`Restored ${restoreResult.items.length} item(s). ${restoreResult.mediaFailures} media reference(s) could not be decoded; their items show without media.`, { variant: 'warn', duration: 8000 })
+        } else {
+          toast(`Restored ${restoreResult.items.length} item(s).`, { variant: 'success' })
         }
         return
       }
@@ -508,33 +522,37 @@ export default function App() {
       // shouldn't contain blob data; reject early if the file is
       // suspiciously large for that path.
       if (file.size > MAX_LAYOUT_BYTES) {
-        alert(`Layout file is too large (${formatBytes(file.size)}). Max ${formatBytes(MAX_LAYOUT_BYTES)} for plain layouts. (Did you mean to import a backup file?)`)
+        toast(`Layout file is too large (${formatBytes(file.size)}). Max ${formatBytes(MAX_LAYOUT_BYTES)} for plain layouts. (Did you mean to import a backup file?)`, { variant: 'error' })
         return
       }
       let incoming = Array.isArray(parsed) ? parsed : parsed?.items
       if (!Array.isArray(incoming)) {
-        alert('That file does not look like a MuralDesk layout or backup.')
+        toast('That file does not look like a MuralDesk layout or backup.', { variant: 'error' })
         return
       }
       if (incoming.length > MAX_IMPORT_ITEMS) {
-        alert(`Layout has too many items (${incoming.length}). Max is ${MAX_IMPORT_ITEMS}.`)
+        toast(`Layout has too many items (${incoming.length}). Max is ${MAX_IMPORT_ITEMS}.`, { variant: 'error' })
         return
       }
       incoming = sanitize(incoming)
       const ok = items.length === 0
         ? true
-        : confirm(`Replace your current board with ${incoming.length} imported item(s)?`)
+        : await confirm(`Replace your current board with ${incoming.length} imported item(s)?`, {
+            title: 'Import layout',
+            confirmLabel: 'Replace',
+            danger: true,
+          })
       if (!ok) return
       try {
         await importLayout(incoming)
         setSelectedId(null)
       } catch (err) {
         console.error(err)
-        alert('Could not import that layout.')
+        toast('Could not import that layout.', { variant: 'error' })
       }
     }
     reader.readAsText(file)
-  }, [items.length, importLayout])
+  }, [items.length, importLayout, toast, confirm])
 
   // Keyboard shortcuts:
   //   Always-on (work even while typing in a note):
