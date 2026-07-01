@@ -21,6 +21,10 @@ Its main trust boundaries:
   Unsafe protocols (`javascript:`, `data:`, `file:`, …) are stripped on paste and on import.
 - **Data locality.** All data stays on the device (`localStorage` + IndexedDB).
   Portable backups are explicit, user-initiated files and re-sanitize link URLs on restore.
+- **Update check.** The desktop app's only self-initiated network request is an
+  `electron-updater` check against this repository's GitHub Releases feed (to
+  download new versions). It carries no user data, and it can be disabled from
+  the tray (_Startup → Check for updates_), making the app fully network-silent.
 
 ## Supported versions
 

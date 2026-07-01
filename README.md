@@ -205,8 +205,8 @@ npm run build:desktop
 Expected output:
 
 ```
-release/muraldesk-Setup-1.0.0.exe   ← NSIS installer
-release/win-unpacked/muraldesk.exe  ← unpacked binary
+release/muraldesk-Setup-<version>.exe   ← NSIS installer (+ .blockmap and latest.yml for auto-update)
+release/win-unpacked/muraldesk.exe      ← unpacked binary
 ```
 
 For a folder build with no installer (quick smoke test):

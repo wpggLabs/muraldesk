@@ -69,8 +69,10 @@ This runs `npm run build:web` (Vite production build → `dist/`) and then `elec
 ### Expected output
 
 ```
-release/muraldesk-Setup-1.0.0.exe   ← NSIS installer
-release/win-unpacked/muraldesk.exe  ← unpacked binary
+release/muraldesk-Setup-<version>.exe            ← NSIS installer
+release/muraldesk-Setup-<version>.exe.blockmap   ← differential-download map
+release/latest.yml                               ← auto-update feed
+release/win-unpacked/muraldesk.exe               ← unpacked binary
 ```
 
 For a folder build with no installer (faster smoke test):
@@ -85,7 +87,7 @@ Produces `release/win-unpacked/muraldesk.exe` only.
 
 ## Test the installer
 
-1. Copy `release/muraldesk-Setup-1.0.0.exe` to a clean Windows machine (or a fresh user profile).
+1. Copy `release/muraldesk-Setup-<version>.exe` to a clean Windows machine (or a fresh user profile).
 2. Double-click to install. Accept SmartScreen (see below).
 3. Launch from the Start menu — confirm the branded icon shows up.
 4. Smoke-test the regression checklist: Sample → Tidy → drag → smart embed → Desktop Mode → click-through → Backup → relaunch.
@@ -105,6 +107,24 @@ To proceed, the user clicks **More info → Run anyway**.
 This is expected for unsigned binaries. To remove the warning, muraldesk would need an EV code-signing certificate (paid). That's currently out of scope.
 
 Document this clearly in any release notes — users should know what to expect.
+
+---
+
+## Auto-update
+
+Installed desktop builds keep themselves up to date via `electron-updater`
+against the GitHub Releases feed (`build.publish` in `package.json`):
+
+- On launch, the app checks `latest.yml` on the newest GitHub Release,
+  downloads a newer installer in the background, and installs it on quit.
+- This is the **only** network request muraldesk initiates on its own. Users
+  can turn it off from the tray: _Startup → Check for updates_ (persisted in
+  `startup-settings.json`).
+- Dev builds never check (no packaged feed); failures of any kind are logged
+  and ignored — the app never blocks on the updater.
+- For updates to resolve, every release **must** include three assets:
+  the installer, its `.blockmap`, and `latest.yml`. The release workflow
+  uploads all three automatically.
 
 ---
 
@@ -132,19 +152,26 @@ Before publishing a release:
 
 ---
 
-## GitHub release steps
+## GitHub release steps (automated)
 
-1. Bump the version in `package.json` (`"version": "0.1.0"` → next).
-2. Commit: `chore: release vX.Y.Z`.
-3. Tag: `git tag vX.Y.Z && git push --tags`.
-4. On GitHub, draft a new release pointing at the tag.
-5. Attach the built artifacts:
-   - `release/muraldesk-Setup-X.Y.Z.exe`
-6. In the release notes:
-   - Summarize highlights and any breaking changes.
-   - Note the SmartScreen warning and how to bypass it.
-   - Link to the README.
-7. Publish.
+Releases are cut from version tags — the `Release` workflow
+(`.github/workflows/release.yml`) does the rest:
+
+```bash
+npm version patch          # or minor / major — bumps package.json + creates the vX.Y.Z tag
+git push --follow-tags     # pushes the commit and the tag
+```
+
+Pushing a `v*.*.*` tag triggers a Windows build that publishes the installer,
+its `.blockmap`, and `latest.yml` (the auto-update feed) to a GitHub Release
+with generated notes. Nothing is uploaded by hand.
+
+After the workflow goes green, sanity-check the release page:
+
+- [ ] All three assets are attached (`.exe`, `.exe.blockmap`, `latest.yml`).
+- [ ] The release is published (not a draft) and the tag matches `package.json`.
+- [ ] Add a note about the SmartScreen warning to the release notes if the
+      generated notes don't already carry one.
 
 ---
 
