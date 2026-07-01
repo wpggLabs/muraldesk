@@ -34,6 +34,10 @@ function Toolbar({
   // math; toolbar is just a dispatcher. Hidden when there are no
   // items so an empty board doesn't show a useless button.
   onTidy,
+  onUndo,
+  onRedo,
+  canUndo = false,
+  canRedo = false,
   onExport,
   onExportBackup,
   onImport,
@@ -374,6 +378,25 @@ function Toolbar({
   function renderAdvancedPills() {
     return (
       <>
+        <PillBtn
+          icon="↶"
+          label="Undo"
+          compact
+          disabled={!canUndo}
+          onClick={() => onUndo && onUndo()}
+          title="Undo (Ctrl/Cmd + Z) — move, resize, style, note, and Tidy edits"
+        />
+        <PillBtn
+          icon="↷"
+          label="Redo"
+          compact
+          disabled={!canRedo}
+          onClick={() => onRedo && onRedo()}
+          title="Redo (Ctrl/Cmd + Shift + Z)"
+        />
+
+        <Divider />
+
         {hasItems && (
           <PillBtn
             icon="▦"
@@ -774,20 +797,21 @@ function Divider() {
   )
 }
 
-function PillBtn({ icon, iconColor, label, onClick, danger, active, compact, title }) {
+function PillBtn({ icon, iconColor, label, onClick, danger, active, compact, title, disabled }) {
   const [hov, setHov] = useState(false)
   const bg = active
     ? 'var(--accent-soft)'
-    : hov
+    : hov && !disabled
       ? danger ? 'var(--danger-soft)' : 'var(--btn-hover)'
       : 'transparent'
   const color = danger
     ? hov ? 'var(--danger)' : 'var(--text-muted)'
-    : active ? 'var(--accent)' : hov ? 'var(--text)' : 'var(--text-muted)'
+    : active ? 'var(--accent)' : hov && !disabled ? 'var(--text)' : 'var(--text-muted)'
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => setHov(false)}
       title={title || label}
@@ -807,7 +831,8 @@ function PillBtn({ icon, iconColor, label, onClick, danger, active, compact, tit
         gap: compact ? 0 : 6,
         transition: 'background var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out)',
         whiteSpace: 'nowrap',
-        cursor: 'pointer',
+        opacity: disabled ? 0.4 : 1,
+        cursor: disabled ? 'default' : 'pointer',
         // Opt this clickable button OUT of the toolbar's window-drag
         // region. Without this, in the Electron frameless build the
         // OS would consume the click as a window-drag and the button

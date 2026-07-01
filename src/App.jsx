@@ -31,6 +31,7 @@ export default function App() {
     addItems,
     addMediaItem,
     updateItem,
+    updateItems,
     removeItem,
     bringToFront,
     clearBoard,
@@ -39,6 +40,10 @@ export default function App() {
     importLayout,
     storageError,
     dismissStorageError,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
   } = useBoard()
 
   // In-app notifications + confirmations (themed, non-blocking) in place
@@ -292,9 +297,8 @@ export default function App() {
   // their window), we still place it on its own row at x = PAD_X — we
   // never silently shrink anyone's card.
   //
-  // Confirmation gate: > 10 items prompts before applying. The cycle
-  // is intentionally non-undoable because we don't own undo history;
-  // the prompt is the safety net.
+  // Confirmation gate: > 10 items prompts before applying. Tidy is a
+  // single undo step (see updateItems) so it's reversible as well.
   const handleTidy = useCallback(async () => {
     if (!items.length) return
     if (items.length > 10) {
@@ -312,6 +316,9 @@ export default function App() {
     let cursorX = PAD_X
     let cursorY = TOP_Y
     let rowHeight = 0
+    // Collect all position changes, then apply them as ONE batch so the
+    // whole Tidy is a single undo step (and a single re-render pass).
+    const moves = []
     for (const it of items) {
       const w = it.width || 200
       const h = it.height || 140
@@ -325,17 +332,16 @@ export default function App() {
       }
       const nx = Math.round(cursorX)
       const ny = Math.round(cursorY)
-      // Skip the update if the position is already byte-identical —
-      // useBoard's update path will short-circuit anyway, but skipping
-      // here avoids N redundant React re-renders on an already-tidy
-      // board and a no-op writeback to localStorage.
+      // Skip items already in place — avoids redundant work on an
+      // already-tidy board.
       if (nx !== it.x || ny !== it.y) {
-        updateItem(it.id, { x: nx, y: ny })
+        moves.push({ id: it.id, changes: { x: nx, y: ny } })
       }
       cursorX += w + GAP
       if (h > rowHeight) rowHeight = h
     }
-  }, [items, updateItem, confirm])
+    updateItems(moves)
+  }, [items, updateItems, confirm])
 
   const handleSampleBoard = useCallback(() => {
     // Always use the minimal sample (one image, one link, one small
@@ -633,6 +639,20 @@ export default function App() {
         }
       }
       if (isEditableTarget(e.target)) return
+      // Undo / redo for board property edits (move, resize, style, note,
+      // Tidy). Gated behind the isEditableTarget check above so that
+      // Ctrl/Cmd+Z inside a note still performs native text undo.
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
+        e.preventDefault()
+        if (e.shiftKey) redo()
+        else undo()
+        return
+      }
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) {
+        e.preventDefault()
+        redo()
+        return
+      }
       // `?` opens the shortcuts modal. The character `?` is what the
       // browser reports for Shift+/ on US/most layouts, and for the
       // dedicated `?` key on layouts that have one — so this works
@@ -665,6 +685,7 @@ export default function App() {
   }, [
     selectedId, removeItem, desktopMode, setDesktopMode, toggleFullscreen,
     isElectron, toggleDesktopMode, handleAddNoteCentered, focusedItemId,
+    undo, redo,
   ])
 
   // Click on empty canvas deselects.
@@ -773,6 +794,10 @@ export default function App() {
         onClear={() => { clearBoard(); setSelectedId(null) }}
         onSampleBoard={handleSampleBoard}
         onTidy={handleTidy}
+        onUndo={undo}
+        onRedo={redo}
+        canUndo={canUndo}
+        canRedo={canRedo}
         onExport={handleExport}
         onExportBackup={handleExportBackup}
         onImport={handleImport}

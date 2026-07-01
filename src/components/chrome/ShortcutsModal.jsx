@@ -6,6 +6,8 @@ import { useEffect } from 'react'
 //   - Universal (web + Electron):
 //       Esc                          → Deselect / exit Desktop Mode / close dialog
 //       Delete or Backspace          → Remove the selected card
+//       Ctrl/Cmd + Z                 → Undo (property edits + Tidy)
+//       Ctrl/Cmd + Shift + Z         → Redo
 //       Ctrl/Cmd + Shift + F         → Toggle browser fullscreen
 //       ?                            → Show this help
 //   - Desktop app only (Electron):
@@ -121,6 +123,8 @@ export default function ShortcutsModal({ open, onClose, isElectron = false }) {
         <Section title="Universal">
           <Row keys={['Esc']} desc="Deselect / exit Desktop Mode / close dialog" />
           <Row keys={['Delete']} alt={['Backspace']} desc="Remove the selected card" />
+          <Row keys={[modKey(), 'Z']} desc="Undo (move / resize / style / note / Tidy)" />
+          <Row keys={[modKey(), 'Shift', 'Z']} desc="Redo" />
           <Row keys={[modKey(), 'Shift', 'F']} desc="Toggle browser fullscreen" />
           <Row keys={['?']} desc="Show this help" />
         </Section>

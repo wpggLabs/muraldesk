@@ -74,6 +74,51 @@ export function useBoard() {
   // can't patch stale src into newer state.
   const importTokenRef = useRef(0)
 
+  // ── Undo / redo history ───────────────────────────────────────────
+  //
+  // History covers PROPERTY edits only — move, resize, opacity, fit,
+  // lock, note text/color, and Tidy. It is deliberately reset whenever
+  // the item SET changes (add / remove / duplicate / clear / import).
+  //
+  // Why reset on membership change: a snapshot is a plain items array.
+  // If we kept snapshots across a delete, an undo could resurrect a
+  // removed item whose media blob / object URL had already been cleaned
+  // up — a broken card and a media-lifecycle hazard. Because history
+  // only ever spans a window where the item set is constant, every
+  // snapshot is guaranteed consistent with current membership and undo
+  // touches nothing in IndexedDB. Add/remove/clear have their own
+  // confirmations instead.
+  const historyRef = useRef({ past: [], future: [] })
+  // Mirror of `items` for synchronous reads (snapshotting without
+  // threading `prev` through every setState updater).
+  const itemsRef = useRef(items)
+  // Coalescing: consecutive property edits to the same item within this
+  // window collapse into a single undo step (so dragging or typing a
+  // note is one undo, not dozens).
+  const coalesceRef = useRef({ id: null, ts: 0 })
+  const HISTORY_CAP = 100
+  const COALESCE_MS = 700
+  // Bumped whenever history changes so canUndo / canRedo re-render.
+  const [historyVersion, setHistoryVersion] = useState(0)
+
+  useEffect(() => {
+    itemsRef.current = items
+  }, [items])
+
+  const clearHistory = useCallback(() => {
+    historyRef.current = { past: [], future: [] }
+    coalesceRef.current = { id: null, ts: 0 }
+    setHistoryVersion((v) => v + 1)
+  }, [])
+
+  const pushSnapshot = useCallback((snapshot) => {
+    const h = historyRef.current
+    h.past.push(snapshot)
+    if (h.past.length > HISTORY_CAP) h.past.shift()
+    h.future = []
+    setHistoryVersion((v) => v + 1)
+  }, [])
+
   // Hydrate media srcs from IndexedDB on mount. Cancellable so React 18
   // StrictMode's double-mount in dev doesn't leak object URLs.
   useEffect(() => {
@@ -120,13 +165,15 @@ export function useBoard() {
       zIndex: Date.now(),
       ...data,
     }
+    clearHistory() // membership change — see history note above
     setItems((prev) => [...prev, item])
     return item
-  }, [])
+  }, [clearHistory])
 
   const addItems = useCallback((newItems) => {
+    clearHistory()
     setItems((prev) => [...prev, ...newItems])
-  }, [])
+  }, [clearHistory])
 
   const addMediaItem = useCallback(async (type, file, extra = {}) => {
     const id = createId()
@@ -151,17 +198,60 @@ export function useBoard() {
       ...extra,
       ...(persisted ? { mediaId: id } : {}),
     }
+    clearHistory()
     setItems((prev) => [...prev, item])
     return item
-  }, [])
+  }, [clearHistory])
 
+  // Property update with coalesced undo history. The first edit of a
+  // given item (or after the coalesce window lapses) snapshots the
+  // pre-edit board; rapid follow-up edits to the same item fold into
+  // that one undo step.
   const updateItem = useCallback((id, changes) => {
+    const now = Date.now()
+    const c = coalesceRef.current
+    const sameEdit = c.id === id && now - c.ts < COALESCE_MS
+    if (!sameEdit) pushSnapshot(itemsRef.current)
+    coalesceRef.current = { id, ts: now }
     setItems((prev) =>
       prev.map((item) => (item.id === id ? { ...item, ...changes } : item))
     )
+  }, [pushSnapshot])
+
+  // Batch property update (used by Tidy) — one snapshot, one undo step,
+  // regardless of how many items move.
+  const updateItems = useCallback((entries) => {
+    if (!Array.isArray(entries) || entries.length === 0) return
+    pushSnapshot(itemsRef.current)
+    coalesceRef.current = { id: null, ts: 0 }
+    const patch = new Map(entries.map((e) => [e.id, e.changes]))
+    setItems((prev) =>
+      prev.map((item) => (patch.has(item.id) ? { ...item, ...patch.get(item.id) } : item))
+    )
+  }, [pushSnapshot])
+
+  const undo = useCallback(() => {
+    const h = historyRef.current
+    if (h.past.length === 0) return
+    const snapshot = h.past.pop()
+    h.future.push(itemsRef.current)
+    coalesceRef.current = { id: null, ts: 0 }
+    setItems(snapshot)
+    setHistoryVersion((v) => v + 1)
+  }, [])
+
+  const redo = useCallback(() => {
+    const h = historyRef.current
+    if (h.future.length === 0) return
+    const snapshot = h.future.pop()
+    h.past.push(itemsRef.current)
+    coalesceRef.current = { id: null, ts: 0 }
+    setItems(snapshot)
+    setHistoryVersion((v) => v + 1)
   }, [])
 
   const removeItem = useCallback((id) => {
+    clearHistory() // membership change
     setItems((prev) => {
       const target = prev.find((x) => x.id === id)
       if (target) {
@@ -170,8 +260,12 @@ export function useBoard() {
       }
       return prev.filter((item) => item.id !== id)
     })
-  }, [])
+  }, [clearHistory])
 
+  // bringToFront intentionally does NOT touch history: it fires on every
+  // card click/focus, so snapshotting would flood the stack and clearing
+  // would wipe undo on every click. It only bumps zIndex and never
+  // changes membership, so leaving history alone keeps snapshots valid.
   const bringToFront = useCallback((id) => {
     setItems((prev) =>
       prev.map((item) => (item.id === id ? { ...item, zIndex: Date.now() } : item))
@@ -179,12 +273,13 @@ export function useBoard() {
   }, [])
 
   const clearBoard = useCallback(() => {
+    clearHistory() // membership change
     setItems((prev) => {
       prev.forEach((it) => revokeIfBlob(it.src))
       return []
     })
     clearAllBlobs().catch(() => {})
-  }, [])
+  }, [clearHistory])
 
   // Duplicate any item. For media-backed items we copy the blob in IDB to a
   // fresh id so the duplicate is independent of the original.
@@ -228,9 +323,10 @@ export function useBoard() {
       delete copy.mediaId
       delete copy.src
     }
+    clearHistory() // membership change
     setItems((prev) => [...prev, copy])
     return copy
-  }, [items])
+  }, [items, clearHistory])
 
   // Layout JSON export. Strips transient blob: URLs (same shape as localStorage).
   const exportLayout = useCallback(() => {
@@ -259,6 +355,7 @@ export function useBoard() {
     // Clamp geometry + drop unknown types / id-less entries so an
     // untrusted file can never place an unrenderable or off-screen card.
     const newItems = normalizeItems(rawItems)
+    clearHistory() // membership change
     const token = ++importTokenRef.current
 
     const newMediaIds = new Set(
@@ -284,7 +381,7 @@ export function useBoard() {
         prev.map((it) => (updates[it.id] ? { ...it, src: updates[it.id] } : it))
       )
     }
-  }, [items])
+  }, [items, clearHistory])
 
   return {
     items,
@@ -292,6 +389,7 @@ export function useBoard() {
     addItems,
     addMediaItem,
     updateItem,
+    updateItems,
     removeItem,
     bringToFront,
     clearBoard,
@@ -300,5 +398,12 @@ export function useBoard() {
     importLayout,
     storageError,
     dismissStorageError: useCallback(() => setStorageError(null), []),
+    // Undo / redo (property-level; see history note above).
+    undo,
+    redo,
+    canUndo: historyRef.current.past.length > 0,
+    canRedo: historyRef.current.future.length > 0,
+    // historyVersion is referenced so canUndo/canRedo recompute on change.
+    historyVersion,
   }
 }
