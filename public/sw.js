@@ -1,4 +1,4 @@
-// MuralDesk service worker — basic app-shell cache for installability
+// muraldesk service worker — basic app-shell cache for installability
 // and offline reload. Bumps cache name on every release.
 const CACHE_PREFIX = 'muraldesk-shell-'
 // Bumped to v3 for deploy-path-agnostic shell paths (GitHub Pages sub-path).
@@ -7,7 +7,7 @@ const CACHE_NAME = `${CACHE_PREFIX}v3`
 
 // Deploy base, derived from the service worker's own location, so the shell
 // works both at a domain root ('/') and under a project sub-path
-// ('/MuralDesk/') without any build-time substitution.
+// ('/muraldesk/') without any build-time substitution.
 const BASE = new URL('./', self.location.href).pathname
 const SHELL_INDEX = `${BASE}index.html`
 

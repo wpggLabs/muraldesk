@@ -6,7 +6,7 @@ name: Release
 #   npm version 1.0.1        # bumps package.json + creates the v1.0.1 tag
 #   git push --follow-tags   # pushes the commit and the tag
 #
-# The tagged run produces release/MuralDesk-Setup-<version>.exe and uploads it
+# The tagged run produces release/muraldesk-Setup-<version>.exe and uploads it
 # to the Releases page as a downloadable asset. (The installer is unsigned, so
 # first-time users will see a Windows SmartScreen prompt.)
 

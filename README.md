@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="public/icon.svg" alt="MuralDesk" width="120" height="120" />
+<img src="public/icon.svg" alt="muraldesk" width="120" height="120" />
 
-# MuralDesk
+# muraldesk
 
 #### A local-first visual mural layer for your desktop.
 
@@ -10,15 +10,15 @@
 [![React 18](https://img.shields.io/badge/React-18-20232A?logo=react&logoColor=61DAFB&style=flat-square)](https://react.dev/)
 [![Vite 5](https://img.shields.io/badge/Vite-5-1B1B20?logo=vite&logoColor=FFD028&style=flat-square)](https://vitejs.dev/)
 [![Local-first](https://img.shields.io/badge/Local--first-✓-22A06B?style=flat-square)](#local-first-storage)
-[![CI](https://github.com/wpggLabs/MuralDesk/actions/workflows/ci.yml/badge.svg)](https://github.com/wpggLabs/MuralDesk/actions/workflows/ci.yml)
+[![CI](https://github.com/wpggLabs/muraldesk/actions/workflows/ci.yml/badge.svg)](https://github.com/wpggLabs/muraldesk/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22A06B?style=flat-square)](LICENSE)
 
-[![Try in browser](https://img.shields.io/badge/▶_Try_in_browser-live_demo-3ecf8e?style=flat-square)](https://wpgglabs.github.io/MuralDesk/)
-[![Download for Windows](https://img.shields.io/badge/Download-Windows_installer-6c63ff?style=flat-square&logo=windows&logoColor=white)](https://github.com/wpggLabs/MuralDesk/releases/latest)
+[![Try in browser](https://img.shields.io/badge/▶_Try_in_browser-live_demo-3ecf8e?style=flat-square)](https://wpgglabs.github.io/muraldesk/)
+[![Download for Windows](https://img.shields.io/badge/Download-Windows_installer-6c63ff?style=flat-square&logo=windows&logoColor=white)](https://github.com/wpggLabs/muraldesk/releases/latest)
 
 <br />
 
-<img src="docs/assets/muraldesk-hero.png" alt="MuralDesk — local-first visual mural layer for your desktop" width="820" />
+<img src="docs/assets/muraldesk-hero.png" alt="muraldesk — local-first visual mural layer for your desktop" width="820" />
 
 <br /><br />
 
@@ -36,9 +36,9 @@
 
 ---
 
-## What is MuralDesk?
+## What is muraldesk?
 
-MuralDesk is a desktop **mural layer**. You drop images, videos, smart embeds, links, and notes onto a transparent overlay that floats over your real workspace. Cards stay fully interactive — drag, resize, hover controls — while empty space clicks through to whatever's underneath.
+muraldesk is a desktop **mural layer**. You drop images, videos, smart embeds, links, and notes onto a transparent overlay that floats over your real workspace. Cards stay fully interactive — drag, resize, hover controls — while empty space clicks through to whatever's underneath.
 
 It also runs as a clean **Progressive Web App** in any modern browser. Same board, same shortcuts, same files.
 
@@ -46,21 +46,21 @@ It also runs as a clean **Progressive Web App** in any modern browser. Same boar
 
 Visual references end up scattered across browser tabs, screenshot folders, second monitors parked on Pinterest, and Slack DMs to yourself.
 
-MuralDesk gives them one quiet wall — pinned *next to* the work, not on top of it. No account, no cloud, no analytics.
+muraldesk gives them one quiet wall — pinned *next to* the work, not on top of it. No account, no cloud, no analytics.
 
 ---
 
 ## Try it / Download
 
-**▶ Try it in your browser — no install:** **[wpgglabs.github.io/MuralDesk](https://wpgglabs.github.io/MuralDesk/)**
+**▶ Try it in your browser — no install:** **[wpgglabs.github.io/muraldesk](https://wpgglabs.github.io/muraldesk/)**
 
 The hosted web app is the full board experience (images, videos, notes, links, smart embeds, backup/export, theming, undo/redo) — everything except the desktop-only transparent overlay, tray, and Desktop Mode. Your board lives in that browser's local storage. It's also an installable PWA.
 
-**Desktop app (Windows):** prebuilt installers are on the [**Releases**](https://github.com/wpggLabs/MuralDesk/releases/latest) page.
+**Desktop app (Windows):** prebuilt installers are on the [**Releases**](https://github.com/wpggLabs/muraldesk/releases/latest) page.
 
-1. Download `MuralDesk-Setup-<version>.exe` from the latest release.
+1. Download `muraldesk-Setup-<version>.exe` from the latest release.
 2. Run it. The installer is **unsigned**, so Windows SmartScreen may warn on first launch — click **More info → Run anyway**.
-3. Launch MuralDesk from the Start menu.
+3. Launch muraldesk from the Start menu.
 
 Each release is built automatically from a version tag (see [Releasing](#releasing)). On macOS / Linux? Build it yourself with [`npm run build:desktop`](#run-locally).
 
@@ -103,7 +103,7 @@ A single Add-Link input becomes the right card based on the URL — no source pi
 
 ## Desktop Mode
 
-The Electron build is where MuralDesk earns its name.
+The Electron build is where muraldesk earns its name.
 
 - The window itself is transparent — your wallpaper and other apps show through unchanged.
 - A renderer-side hit-test flips click-through on the fly: cards stay clickable, empty regions don't capture mouse events.
@@ -114,7 +114,7 @@ The Electron build is where MuralDesk earns its name.
 
 | Capability | Status |
 |---|---|
-| Move MuralDesk to any monitor (drag the window) | ✅ Available |
+| Move muraldesk to any monitor (drag the window) | ✅ Available |
 | Cover the **current** monitor as a transparent mural layer | ✅ Available |
 | Span **all displays** as one big mural canvas | ✅ Available (Display toggle in Desktop Mode) |
 | Separate **independent boards per monitor** | ⏳ Not available yet — see [Roadmap](#roadmap) |
@@ -197,8 +197,8 @@ npm run build:desktop
 Expected output:
 
 ```
-release/MuralDesk-Setup-1.0.0.exe   ← NSIS installer
-release/win-unpacked/MuralDesk.exe  ← unpacked binary
+release/muraldesk-Setup-1.0.0.exe   ← NSIS installer
+release/win-unpacked/muraldesk.exe  ← unpacked binary
 ```
 
 For a folder build with no installer (quick smoke test):
@@ -231,14 +231,14 @@ git push --follow-tags
 ```
 
 Pushing a `v*.*.*` tag triggers the **Release** workflow, which builds the
-Windows installer and uploads `MuralDesk-Setup-<version>.exe` to the matching
-[GitHub Release](https://github.com/wpggLabs/MuralDesk/releases) automatically.
+Windows installer and uploads `muraldesk-Setup-<version>.exe` to the matching
+[GitHub Release](https://github.com/wpggLabs/muraldesk/releases) automatically.
 
 ---
 
 ## Demo flow
 
-1. Open MuralDesk.
+1. Open muraldesk.
 2. Click **✨ Sample** in the toolbar.
 3. Click **▦ Tidy** to shelf-pack everything into a clean grid.
 4. Drag and resize a few cards. Hover one and drop its opacity to ~40%. Press `Ctrl/Cmd + Z` to undo.

@@ -1,4 +1,4 @@
-// Electron main process for MuralDesk.
+// Electron main process for muraldesk.
 //
 // Responsibilities:
 // - Create a single BrowserWindow that hosts the existing renderer
@@ -21,7 +21,7 @@ const isDev = !app.isPackaged
 
 // ---- System tray state -----------------------------------------------------
 //
-// MuralDesk's window is transparent + click-through, so the tray is the
+// muraldesk's window is transparent + click-through, so the tray is the
 // user's primary, always-reachable handle on the app: show / hide / toggle
 // Desktop Mode / quit. Module-scoped so the tray menu's click handlers
 // always operate on the current main window (which can be re-created on
@@ -144,7 +144,7 @@ function saveStartupSettings(s) {
 // Dev builds (Electron CLI) are also reported unsupported because
 // setLoginItemSettings would register the generic `electron` binary
 // itself — running it on next login would just open a blank Electron
-// window, not MuralDesk. Packaging produces a real binary that this
+// window, not muraldesk. Packaging produces a real binary that this
 // API can target meaningfully, so the capability flips to true once
 // the user runs the packaged build.
 function isLaunchOnStartupSupported() {
@@ -158,7 +158,7 @@ function applyLoginItemSettings(on) {
     app.setLoginItemSettings({ openAtLogin: !!on })
     return true
   } catch (err) {
-    console.warn('MuralDesk: setLoginItemSettings failed.', err)
+    console.warn('muraldesk: setLoginItemSettings failed.', err)
     return false
   }
 }
@@ -201,7 +201,7 @@ function applyStartupPatch(patch) {
 // ---- Window state persistence ----------------------------------------------
 //
 // We keep a tiny JSON file in the user-data folder remembering the last
-// known window geometry so MuralDesk reopens where the user left it.
+// known window geometry so muraldesk reopens where the user left it.
 // Maximized state is preserved separately because a maximized window's
 // `getBounds()` returns the maximized rectangle, not the underlying
 // "restore" rectangle, and we only want to maximize again if the user
@@ -314,7 +314,7 @@ function createWindow() {
     hasShadow: false,
     backgroundColor: '#00000000',
     icon: winIcon,
-    title: 'MuralDesk',
+    title: 'muraldesk',
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
@@ -423,7 +423,7 @@ function createWindow() {
   // button and Alt+F4 / clicking the (frameless) close affordance
   // feel like "tucking away" the mural rather than tearing it down.
   // The user can always re-open via the tray icon click or the
-  // tray menu's "Show MuralDesk" item; "Quit MuralDesk" sets
+  // tray menu's "Show muraldesk" item; "Quit muraldesk" sets
   // isQuitting and lets the close proceed normally.
   win.on('close', (e) => {
     persistGeometry()
@@ -497,7 +497,7 @@ function createWindow() {
 // puts the OS into native fullscreen (animation, taskbar hide,
 // space-of-its-own on macOS, …). That is NOT what we want for a
 // transparent desktop overlay: we want the BrowserWindow itself to
-// resize to cover the full physical bounds of the monitor MuralDesk
+// resize to cover the full physical bounds of the monitor muraldesk
 // is currently on, so pinned items can be dragged anywhere across the
 // whole display, while the OS still treats us as a regular,
 // resizable, non-fullscreen window. Transparency / frame-less /
@@ -756,7 +756,7 @@ ipcMain.handle('window:close', (_event) => {
 })
 
 // Click-through for transparent areas. When `ignore` is true the OS
-// passes mouse clicks through MuralDesk to whatever is behind it (the
+// passes mouse clicks through muraldesk to whatever is behind it (the
 // user's desktop / other apps). When `forward: true`, the renderer
 // still receives mouse-MOVE events while ignoring clicks, which is how
 // it can detect the cursor entering an interactive zone (toolbar,
@@ -764,7 +764,7 @@ ipcMain.handle('window:close', (_event) => {
 //
 // We resolve the BrowserWindow from event.sender, so a renderer can
 // only flip click-through on its own host window — never on another
-// MuralDesk window or an arbitrary BrowserWindow.
+// muraldesk window or an arbitrary BrowserWindow.
 ipcMain.handle('window:set-ignore-mouse-events', (event, ignore, opts) => {
   const win = BrowserWindow.fromWebContents(event.sender)
   if (!win || win.isDestroyed()) return false
@@ -782,7 +782,7 @@ ipcMain.handle('window:set-ignore-mouse-events', (event, ignore, opts) => {
 // document.elementFromPoint). The renderer's click-through hook calls
 // this exactly once on mount, so it can run a real hit-test against
 // the current cursor position WITHOUT waiting for a mousemove event
-// to arrive — otherwise the very first click after launching MuralDesk
+// to arrive — otherwise the very first click after launching muraldesk
 // is racy: setting click-through ON pre-emptively breaks toolbar/card
 // clicks if the cursor was already over them, while setting it OFF
 // pre-emptively breaks desktop click-through if the cursor was over
@@ -860,8 +860,8 @@ function buildTrayMenu() {
   // build adds Linux autostart support the existing toggle reactivates.
   const launchSupported = isLaunchOnStartupSupported()
   return Menu.buildFromTemplate([
-    { label: 'Show MuralDesk', click: showMainWindow },
-    { label: 'Hide MuralDesk', click: hideMainWindow },
+    { label: 'Show muraldesk', click: showMainWindow },
+    { label: 'Hide muraldesk', click: hideMainWindow },
     { type: 'separator' },
     {
       // Label reflects the live overlay state so the user always sees
@@ -910,7 +910,7 @@ function buildTrayMenu() {
     },
     { type: 'separator' },
     {
-      label: 'Quit MuralDesk',
+      label: 'Quit muraldesk',
       click: () => {
         // Mark the quit as user-initiated so the close interceptor
         // lets the window actually close instead of hiding to tray.
@@ -923,7 +923,7 @@ function buildTrayMenu() {
 
 function createTray() {
   // Load the bundled tray icon. `electron/tray-icon.png` is a 32x32 RGBA
-  // PNG with a transparent background and a MuralDesk-purple rounded
+  // PNG with a transparent background and a muraldesk-purple rounded
   // square; on macOS the OS auto-templates it for dark/light menu bars.
   //
   // If the icon is missing or unreadable, we INTENTIONALLY refuse to
@@ -942,12 +942,12 @@ function createTray() {
     image = null
   }
   if (!image || image.isEmpty()) {
-    console.warn('MuralDesk: tray icon missing or empty at', iconPath, '— tray disabled, close button will quit normally.')
+    console.warn('muraldesk: tray icon missing or empty at', iconPath, '— tray disabled, close button will quit normally.')
     return null
   }
 
   const t = new Tray(image)
-  t.setToolTip('MuralDesk')
+  t.setToolTip('muraldesk')
   t.setContextMenu(buildTrayMenu())
 
   // Keep the menu's "Enter / Exit Desktop Mode" label in sync with
@@ -968,7 +968,7 @@ function createTray() {
       return
     }
     if (mainWindow.isVisible() && !mainWindow.isMinimized()) {
-      // Already up — bring to front (helps when MuralDesk was visible
+      // Already up — bring to front (helps when muraldesk was visible
       // but behind another app).
       mainWindow.focus()
     } else {
@@ -1034,7 +1034,7 @@ app.whenReady().then(() => {
   try {
     tray = createTray()
   } catch (err) {
-    console.warn('MuralDesk: could not create system tray.', err)
+    console.warn('muraldesk: could not create system tray.', err)
     tray = null
   }
   app.on('activate', () => {
@@ -1054,7 +1054,7 @@ app.whenReady().then(() => {
   })
 })
 
-// With a tray icon, MuralDesk is intentionally a "background" app: the
+// With a tray icon, muraldesk is intentionally a "background" app: the
 // close button hides to tray and the process stays alive so the tray
 // menu remains reachable. Without a tray (creation failed, or no tray
 // support on this platform) we fall back to the original behavior:
@@ -1066,7 +1066,7 @@ app.on('window-all-closed', () => {
 })
 
 // Set the quit flag for ALL legitimate quit triggers — Cmd+Q on macOS,
-// the tray's "Quit MuralDesk" item, OS shutdown / logout, an explicit
+// the tray's "Quit muraldesk" item, OS shutdown / logout, an explicit
 // `app.quit()` call, etc. The window's close handler reads this flag
 // to decide whether to hide-to-tray or actually close.
 app.on('before-quit', () => {

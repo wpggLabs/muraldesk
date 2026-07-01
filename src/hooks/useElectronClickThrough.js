@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-// Selector that identifies the parts of MuralDesk's UI that should
+// Selector that identifies the parts of muraldesk's UI that should
 // remain interactive (capture clicks normally). Anything else inside
 // the transparent window is click-through territory.
 //

@@ -1,6 +1,6 @@
 {
-  "name": "MuralDesk",
-  "short_name": "MuralDesk",
+  "name": "muraldesk",
+  "short_name": "muraldesk",
   "description": "Local-first visual pinboard for images, looping videos, links, and notes. Everything stays on your machine.",
   "start_url": ".",
   "scope": ".",

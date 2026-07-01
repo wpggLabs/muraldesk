@@ -48,8 +48,8 @@
   },
   "build": {
     "appId": "com.muraldesk.app",
-    "productName": "MuralDesk",
-    "copyright": "Copyright © 2026 MuralDesk",
+    "productName": "muraldesk",
+    "copyright": "Copyright © 2026 muraldesk",
     "files": [
       "dist/**/*",
       "electron/**/*",
@@ -69,7 +69,7 @@
         }
       ],
       "icon": "build/icon.ico",
-      "artifactName": "MuralDesk-Setup-${version}.${ext}"
+      "artifactName": "muraldesk-Setup-${version}.${ext}"
     },
     "linux": {
       "icon": "build/icon.png"
@@ -83,7 +83,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "MuralDesk"
+      "shortcutName": "muraldesk"
     }
   },
   "author": "wpggLabs",

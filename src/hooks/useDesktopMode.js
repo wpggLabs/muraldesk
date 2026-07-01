@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 // Desktop Canvas Mode is an Electron-only "immersive" view: the
 // BrowserWindow expands (via setBounds(display.bounds) in the main
 // process — see electron/main.cjs `enterOverlayDisplay`) to cover the
-// FULL bounds of whichever monitor MuralDesk is currently on, so
+// FULL bounds of whichever monitor muraldesk is currently on, so
 // pinned items can be dragged anywhere across that display while the
 // window stays a regular, transparent, non-fullscreen overlay. The
 // toolbar auto-hides so the canvas fills the entire monitor like a

@@ -8,9 +8,9 @@ import react from '@vitejs/plugin-react'
 // fine for the web/PWA build served from a domain root, so it's the default.
 //
 // For the GitHub Pages *project* site the app is served from a sub-path
-// (e.g. `/MuralDesk/`), which needs an absolute base so the service worker
+// (e.g. `/muraldesk/`), which needs an absolute base so the service worker
 // and manifest resolve correctly. The Pages deploy workflow sets
-// `PAGES_BASE=/MuralDesk/` for that build only; every other build (Electron,
+// `PAGES_BASE=/muraldesk/` for that build only; every other build (Electron,
 // local web) keeps the relative default.
 export default defineConfig({
   base: process.env.PAGES_BASE || './',

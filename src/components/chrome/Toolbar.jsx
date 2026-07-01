@@ -193,7 +193,7 @@ function Toolbar({
   //          turn false, a 700 ms grace timer starts; if any of them
   //          becomes true again before it expires, the timer is
   //          cancelled. Prevents flicker / "slipping away" toolbar.
-  // When MuralDesk launches in a "fully-hidden" mode (Electron
+  // When muraldesk launches in a "fully-hidden" mode (Electron
   // transparent-overlay or Desktop Canvas) WITH items already on the
   // board, the toolbar should be hidden until the user explicitly
   // moves the cursor into the top reveal zone or hovers an item —
@@ -583,7 +583,7 @@ function Toolbar({
                 boxShadow: '0 0 8px rgba(var(--accent-rgb), 0.7)',
               }}
             />
-            MuralDesk
+            muraldesk
           </span>
         )}
 
@@ -599,7 +599,7 @@ function Toolbar({
         {/* ---------------- Advanced cluster ---------------------------
             In compact mode (Electron Desktop Mode) every pill below
             moves into the More popover instead of rendering inline,
-            keeping the always-visible toolbar to: MuralDesk · Image ·
+            keeping the always-visible toolbar to: muraldesk · Image ·
             Video · Note · Link · Sample · More · Desktop · Min · Close.
             The popover renders the same JSX via renderAdvancedPills()
             so behavior is byte-identical to the inline form. */}

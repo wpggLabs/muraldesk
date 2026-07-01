@@ -2,14 +2,14 @@
 
 ## Reporting a vulnerability
 
-If you discover a security issue in MuralDesk, please report it privately via a
+If you discover a security issue in muraldesk, please report it privately via a
 [GitHub security advisory](https://github.com/wpggLabs/muraldesk/security/advisories/new)
 rather than opening a public issue. You'll get an acknowledgement, and a fix or
 mitigation will be prioritized before any public disclosure.
 
 ## Security model
 
-MuralDesk is local-first by design and has no backend, no account, and no telemetry.
+muraldesk is local-first by design and has no backend, no account, and no telemetry.
 Its main trust boundaries:
 
 - **Electron isolation.** The renderer runs with `contextIsolation: true`,

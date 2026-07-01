@@ -12,7 +12,7 @@ export function registerServiceWorker() {
 
   if (import.meta.env.PROD && isHttp) {
     // Register relative to the deploy base so the app works both at a domain
-    // root ('/') and under a GitHub Pages project sub-path ('/MuralDesk/').
+    // root ('/') and under a GitHub Pages project sub-path ('/muraldesk/').
     // BASE_URL is injected by Vite from the configured `base`.
     const base = import.meta.env.BASE_URL || '/'
     window.addEventListener('load', () => {

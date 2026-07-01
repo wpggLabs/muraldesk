@@ -1,6 +1,6 @@
-// backup.js — portable backup format for MuralDesk.
+// backup.js — portable backup format for muraldesk.
 //
-// MuralDesk has TWO export paths:
+// muraldesk has TWO export paths:
 //
 //   1. Quick layout export (useBoard.exportLayout) — a small JSON of
 //      board items where media is referenced by IndexedDB id only.
@@ -191,7 +191,7 @@ export async function restoreBackup(payload) {
     throw new Error('Backup file is not a JSON object.')
   }
   if (payload.kind !== BACKUP_KIND) {
-    throw new Error('Not a MuralDesk backup file.')
+    throw new Error('Not a muraldesk backup file.')
   }
   if (!Array.isArray(payload.items)) {
     throw new Error('Backup is missing its items list.')

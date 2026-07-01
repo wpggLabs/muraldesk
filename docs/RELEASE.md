@@ -1,6 +1,6 @@
-# MuralDesk — Release Guide
+# muraldesk — Release Guide
 
-How to run, build, and ship MuralDesk. Intended for contributors and for anyone packaging a release.
+How to run, build, and ship muraldesk. Intended for contributors and for anyone packaging a release.
 
 ---
 
@@ -27,17 +27,17 @@ npm run dev:web
 
 ## Web demo (GitHub Pages)
 
-The web/PWA build is published to GitHub Pages so anyone can try MuralDesk in
-the browser before installing: **https://wpgglabs.github.io/MuralDesk/**
+The web/PWA build is published to GitHub Pages so anyone can try muraldesk in
+the browser before installing: **https://wpgglabs.github.io/muraldesk/**
 
 - **Automatic:** the `Deploy web demo to GitHub Pages` workflow
   (`.github/workflows/pages.yml`) rebuilds and redeploys on every push to `main`.
   Nothing to run by hand.
-- **Sub-path base:** because a project page is served from `/MuralDesk/`, the
-  Pages build sets `PAGES_BASE=/MuralDesk/` so Vite emits an absolute base. The
+- **Sub-path base:** because a project page is served from `/muraldesk/`, the
+  Pages build sets `PAGES_BASE=/muraldesk/` so Vite emits an absolute base. The
   service worker (`public/sw.js`) and manifest derive their paths from that base,
   so they work at both a domain root and the project sub-path. Every other build
-  (Electron, local web) keeps the relative `./` base — don't hardcode `/MuralDesk/`
+  (Electron, local web) keeps the relative `./` base — don't hardcode `/muraldesk/`
   anywhere outside the Pages workflow.
 - **Scope:** the demo is the full board experience minus the Electron-only
   overlay / tray / Desktop Mode (those are gated on `isElectron`). Boards live in
@@ -69,8 +69,8 @@ This runs `npm run build:web` (Vite production build → `dist/`) and then `elec
 ### Expected output
 
 ```
-release/MuralDesk-Setup-1.0.0.exe   ← NSIS installer
-release/win-unpacked/MuralDesk.exe  ← unpacked binary
+release/muraldesk-Setup-1.0.0.exe   ← NSIS installer
+release/win-unpacked/muraldesk.exe  ← unpacked binary
 ```
 
 For a folder build with no installer (faster smoke test):
@@ -79,13 +79,13 @@ For a folder build with no installer (faster smoke test):
 npm run build:desktop:dir
 ```
 
-Produces `release/win-unpacked/MuralDesk.exe` only.
+Produces `release/win-unpacked/muraldesk.exe` only.
 
 ---
 
 ## Test the installer
 
-1. Copy `release/MuralDesk-Setup-1.0.0.exe` to a clean Windows machine (or a fresh user profile).
+1. Copy `release/muraldesk-Setup-1.0.0.exe` to a clean Windows machine (or a fresh user profile).
 2. Double-click to install. Accept SmartScreen (see below).
 3. Launch from the Start menu — confirm the branded icon shows up.
 4. Smoke-test the regression checklist: Sample → Tidy → drag → smart embed → Desktop Mode → click-through → Backup → relaunch.
@@ -102,7 +102,7 @@ The installer is **unsigned**. First-time users will see:
 
 To proceed, the user clicks **More info → Run anyway**.
 
-This is expected for unsigned binaries. To remove the warning, MuralDesk would need an EV code-signing certificate (paid). That's currently out of scope.
+This is expected for unsigned binaries. To remove the warning, muraldesk would need an EV code-signing certificate (paid). That's currently out of scope.
 
 Document this clearly in any release notes — users should know what to expect.
 
@@ -128,7 +128,7 @@ Before publishing a release:
   - [ ] Display toggle **All** → overlay spans every monitor.
 - [ ] README screenshot links resolve (no 404s in the rendered README on GitHub).
 - [ ] Version bumped in `package.json` if this is a tagged release.
-- [ ] `release/MuralDesk-Setup-X.Y.Z.exe` filename matches the `package.json` version.
+- [ ] `release/muraldesk-Setup-X.Y.Z.exe` filename matches the `package.json` version.
 
 ---
 
@@ -139,7 +139,7 @@ Before publishing a release:
 3. Tag: `git tag vX.Y.Z && git push --tags`.
 4. On GitHub, draft a new release pointing at the tag.
 5. Attach the built artifacts:
-   - `release/MuralDesk-Setup-X.Y.Z.exe`
+   - `release/muraldesk-Setup-X.Y.Z.exe`
 6. In the release notes:
    - Summarize highlights and any breaking changes.
    - Note the SmartScreen warning and how to bypass it.

@@ -19,7 +19,7 @@ import { classifyLink } from '../../lib/linkType'
 // Iframe security defenses live below in IframeEmbed and YouTubeEmbed:
 //   - referrerPolicy="strict-origin-when-cross-origin" — embed origins
 //     only receive the parent's origin, never the full URL/path, even
-//     if MuralDesk is later hosted on a real domain.
+//     if muraldesk is later hosted on a real domain.
 //   - sandbox="allow-scripts allow-same-origin allow-popups
 //             allow-popups-to-escape-sandbox allow-presentation"
 //     blocks form submission, top-level navigation, downloads, modals,

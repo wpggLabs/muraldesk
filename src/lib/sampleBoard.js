@@ -129,7 +129,7 @@ export function buildSampleItems(opts = {}) {
     {
       id: createId(),
       type: 'note',
-      text: '👋 Welcome to MuralDesk\n\nA visual desk for ambient inspiration.\nPin images, videos, links, and notes —\neverything stays on your machine.',
+      text: '👋 Welcome to muraldesk\n\nA visual desk for ambient inspiration.\nPin images, videos, links, and notes —\neverything stays on your machine.',
       x: COL.a + ox,
       y: 130 + oy,
       width: W,

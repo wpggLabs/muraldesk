@@ -1,6 +1,6 @@
-# MuralDesk — Product Brief
+# muraldesk — Product Brief
 
-A short, honest statement of what MuralDesk is, who it's for, and where its limits are.
+A short, honest statement of what muraldesk is, who it's for, and where its limits are.
 
 ---
 
@@ -14,7 +14,7 @@ The product succeeds when users stop noticing it's there and just glance at it.
 
 ## Target users
 
-MuralDesk is for people who already collect visual material and have nowhere quiet to put it.
+muraldesk is for people who already collect visual material and have nowhere quiet to put it.
 
 - **Developers** — pinning API docs, screenshots of bugs, reference UIs, and a looping demo clip while working.
 - **Designers** — moodboards, color palettes, type specimens, reference videos, client links.
@@ -45,7 +45,7 @@ The common thread: visual material that's **glanceable, ambient, persistent, and
 Three components do the heavy lifting:
 
 1. **Transparent click-through overlay.** Cards stay clickable; empty space passes mouse events to the apps underneath. The overlay feels like part of the OS, not a window on top of it.
-2. **Smart embeds + safe link handling.** Paste any URL; MuralDesk picks the right card. Unsafe protocols are blocked before a card is ever created.
+2. **Smart embeds + safe link handling.** Paste any URL; muraldesk picks the right card. Unsafe protocols are blocked before a card is ever created.
 3. **Local-first persistence + portable backup.** Layout in `localStorage`, media in IndexedDB, one-click portable `.muraldesk.json` for cross-machine moves.
 
 ---
@@ -91,4 +91,4 @@ Three components do the heavy lifting:
 
 ## Non-goals
 
-See [`ROADMAP.md`](ROADMAP.md) for the full list. Short version: no accounts, no MuralDesk-hosted cloud, no telemetry, no required backend, no social features, no plugin marketplace, no in-app generative AI. MuralDesk stays a quiet local mural layer.
+See [`ROADMAP.md`](ROADMAP.md) for the full list. Short version: no accounts, no muraldesk-hosted cloud, no telemetry, no required backend, no social features, no plugin marketplace, no in-app generative AI. muraldesk stays a quiet local mural layer.

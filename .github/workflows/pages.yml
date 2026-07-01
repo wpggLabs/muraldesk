@@ -1,8 +1,8 @@
 name: Deploy web demo to GitHub Pages
 
 # Builds the web/PWA app and publishes it to GitHub Pages so anyone can try
-# MuralDesk in the browser before installing the desktop app. Runs on every
-# push to main; the live site is https://wpgglabs.github.io/MuralDesk/.
+# muraldesk in the browser before installing the desktop app. Runs on every
+# push to main; the live site is https://wpgglabs.github.io/muraldesk/.
 
 on:
   push:
@@ -37,7 +37,7 @@ jobs:
       - name: Build web app (project sub-path base)
         run: npm run build:web
         env:
-          PAGES_BASE: /MuralDesk/
+          PAGES_BASE: /muraldesk/
 
       - name: Add SPA fallback and disable Jekyll
         run: |

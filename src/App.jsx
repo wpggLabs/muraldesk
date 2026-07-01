@@ -161,7 +161,7 @@ export default function App() {
   }, [isElectron])
 
   // Click-through for transparent areas (Electron only). When the
-  // cursor is over the toolbar, a pinned item, or a dialog, MuralDesk
+  // cursor is over the toolbar, a pinned item, or a dialog, muraldesk
   // captures clicks; everywhere else clicks pass through to the
   // user's desktop. No-op on the web build.
   useElectronClickThrough(isElectron)
@@ -533,7 +533,7 @@ export default function App() {
       }
       let incoming = Array.isArray(parsed) ? parsed : parsed?.items
       if (!Array.isArray(incoming)) {
-        toast('That file does not look like a MuralDesk layout or backup.', { variant: 'error' })
+        toast('That file does not look like a muraldesk layout or backup.', { variant: 'error' })
         return
       }
       if (incoming.length > MAX_IMPORT_ITEMS) {
@@ -573,7 +573,7 @@ export default function App() {
   //     - Ctrl/Cmd + Shift + T → cycle toolbar override
   //                              (auto → show → hide → auto). Lets the
   //                              user surface the toolbar without
-  //                              moving the mouse when MuralDesk is
+  //                              moving the mouse when muraldesk is
   //                              a click-through transparent overlay.
   //     - Ctrl/Cmd + Shift + N → add a note near the center of the
   //                              viewport (independent of Desktop Mode)
