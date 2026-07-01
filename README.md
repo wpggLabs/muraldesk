@@ -13,6 +13,7 @@
 [![CI](https://github.com/wpggLabs/MuralDesk/actions/workflows/ci.yml/badge.svg)](https://github.com/wpggLabs/MuralDesk/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22A06B?style=flat-square)](LICENSE)
 
+[![Try in browser](https://img.shields.io/badge/▶_Try_in_browser-live_demo-3ecf8e?style=flat-square)](https://wpgglabs.github.io/MuralDesk/)
 [![Download for Windows](https://img.shields.io/badge/Download-Windows_installer-6c63ff?style=flat-square&logo=windows&logoColor=white)](https://github.com/wpggLabs/MuralDesk/releases/latest)
 
 <br />
@@ -25,7 +26,7 @@
   <a href="#core-features">Features</a> ·
   <a href="#desktop-mode">Desktop Mode</a> ·
   <a href="#smart-link-behavior">Smart Embeds</a> ·
-  <a href="#download">Download</a> ·
+  <a href="#try-it--download">Try / Download</a> ·
   <a href="#run-locally">Build</a> ·
   <a href="#demo-flow">Demo</a> ·
   <a href="#roadmap">Roadmap</a>
@@ -49,15 +50,19 @@ MuralDesk gives them one quiet wall — pinned *next to* the work, not on top of
 
 ---
 
-## Download
+## Try it / Download
 
-Prebuilt **Windows installers** are published on the [**Releases**](https://github.com/wpggLabs/MuralDesk/releases/latest) page.
+**▶ Try it in your browser — no install:** **[wpgglabs.github.io/MuralDesk](https://wpgglabs.github.io/MuralDesk/)**
+
+The hosted web app is the full board experience (images, videos, notes, links, smart embeds, backup/export, theming, undo/redo) — everything except the desktop-only transparent overlay, tray, and Desktop Mode. Your board lives in that browser's local storage. It's also an installable PWA.
+
+**Desktop app (Windows):** prebuilt installers are on the [**Releases**](https://github.com/wpggLabs/MuralDesk/releases/latest) page.
 
 1. Download `MuralDesk-Setup-<version>.exe` from the latest release.
 2. Run it. The installer is **unsigned**, so Windows SmartScreen may warn on first launch — click **More info → Run anyway**.
 3. Launch MuralDesk from the Start menu.
 
-Each release is built automatically from a version tag (see [Releasing](#releasing)). No release yet, or on macOS / Linux? Build it yourself with [`npm run build:desktop`](#run-locally), or just open the web app in any browser.
+Each release is built automatically from a version tag (see [Releasing](#releasing)). On macOS / Linux? Build it yourself with [`npm run build:desktop`](#run-locally).
 
 ---
 

@@ -61,6 +61,16 @@ export default [
     },
   },
 
+  // Root config files (Node/ESM: process, etc.)
+  {
+    files: ['*.config.js'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'module',
+      globals: { ...globals.node },
+    },
+  },
+
   // Service worker
   {
     files: ['public/sw.js'],

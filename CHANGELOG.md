@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In-app toast notifications and a themed confirm dialog (replacing native `alert`/`confirm`).
 - Keyboard shortcuts and an in-app shortcuts help modal.
 - Installable PWA with an offline app shell and a branded icon set.
+- Hosted web demo on GitHub Pages (deploy-path-agnostic service worker + manifest).
 
 ### Reliability
 

@@ -11,9 +11,13 @@ export function registerServiceWorker() {
   const isHttp = protocol === 'http:' || protocol === 'https:'
 
   if (import.meta.env.PROD && isHttp) {
+    // Register relative to the deploy base so the app works both at a domain
+    // root ('/') and under a GitHub Pages project sub-path ('/MuralDesk/').
+    // BASE_URL is injected by Vite from the configured `base`.
+    const base = import.meta.env.BASE_URL || '/'
     window.addEventListener('load', () => {
       navigator.serviceWorker
-        .register('/sw.js')
+        .register(`${base}sw.js`, { scope: base })
         .catch((err) => console.warn('SW registration failed:', err))
     })
   } else {

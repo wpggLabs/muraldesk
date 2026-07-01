@@ -25,6 +25,26 @@ npm run dev:web
 
 ---
 
+## Web demo (GitHub Pages)
+
+The web/PWA build is published to GitHub Pages so anyone can try MuralDesk in
+the browser before installing: **https://wpgglabs.github.io/MuralDesk/**
+
+- **Automatic:** the `Deploy web demo to GitHub Pages` workflow
+  (`.github/workflows/pages.yml`) rebuilds and redeploys on every push to `main`.
+  Nothing to run by hand.
+- **Sub-path base:** because a project page is served from `/MuralDesk/`, the
+  Pages build sets `PAGES_BASE=/MuralDesk/` so Vite emits an absolute base. The
+  service worker (`public/sw.js`) and manifest derive their paths from that base,
+  so they work at both a domain root and the project sub-path. Every other build
+  (Electron, local web) keeps the relative `./` base — don't hardcode `/MuralDesk/`
+  anywhere outside the Pages workflow.
+- **Scope:** the demo is the full board experience minus the Electron-only
+  overlay / tray / Desktop Mode (those are gated on `isElectron`). Boards live in
+  the visitor's own browser storage.
+
+---
+
 ## Run the desktop version
 
 ```bash

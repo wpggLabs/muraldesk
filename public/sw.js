@@ -1,21 +1,27 @@
 // MuralDesk service worker — basic app-shell cache for installability
 // and offline reload. Bumps cache name on every release.
 const CACHE_PREFIX = 'muraldesk-shell-'
-// Bumped to v2 for the new branded icon set (SVG + PNG + favicon.ico).
+// Bumped to v3 for deploy-path-agnostic shell paths (GitHub Pages sub-path).
 // Old caches are wiped in the activate handler below.
-const CACHE_NAME = `${CACHE_PREFIX}v2`
+const CACHE_NAME = `${CACHE_PREFIX}v3`
+
+// Deploy base, derived from the service worker's own location, so the shell
+// works both at a domain root ('/') and under a project sub-path
+// ('/MuralDesk/') without any build-time substitution.
+const BASE = new URL('./', self.location.href).pathname
+const SHELL_INDEX = `${BASE}index.html`
 
 const APP_SHELL = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/icon.svg',
-  '/icon-maskable.svg',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/icon-maskable-512.png',
-  '/apple-touch-icon.png',
-  '/favicon.ico',
+  BASE,
+  SHELL_INDEX,
+  `${BASE}manifest.webmanifest`,
+  `${BASE}icon.svg`,
+  `${BASE}icon-maskable.svg`,
+  `${BASE}icon-192.png`,
+  `${BASE}icon-512.png`,
+  `${BASE}icon-maskable-512.png`,
+  `${BASE}apple-touch-icon.png`,
+  `${BASE}favicon.ico`,
 ]
 
 self.addEventListener('install', (event) => {
@@ -108,12 +114,12 @@ self.addEventListener('fetch', (event) => {
             const copy = res.clone()
             caches
               .open(CACHE_NAME)
-              .then((c) => c.put('/index.html', copy))
+              .then((c) => c.put(SHELL_INDEX, copy))
               .catch(() => {})
           }
           return res
         })
-        .catch(() => caches.match('/index.html').then((m) => m || caches.match('/')))
+        .catch(() => caches.match(SHELL_INDEX).then((m) => m || caches.match(BASE)))
     )
     return
   }
