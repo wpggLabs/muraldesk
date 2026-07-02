@@ -14,7 +14,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-22A06B?style=flat-square)](LICENSE)
 
 [![Try in browser](https://img.shields.io/badge/▶_Try_in_browser-live_demo-3ecf8e?style=flat-square)](https://wpgglabs.github.io/muraldesk/)
-[![Download for Windows](https://img.shields.io/badge/Download-Windows_installer-6c63ff?style=flat-square&logo=windows&logoColor=white)](https://github.com/wpggLabs/muraldesk/releases/latest)
+[![Download](https://img.shields.io/badge/Download-Windows_·_macOS_·_Linux-6c63ff?style=flat-square)](https://github.com/wpggLabs/muraldesk/releases/latest)
 
 <br />
 
@@ -57,15 +57,17 @@ muraldesk gives them one quiet wall — pinned _next to_ the work, not on top of
 
 The hosted web app is the full board experience (images, videos, notes, links, smart embeds, backup/export, theming, undo/redo) — everything except the desktop-only transparent overlay, tray, and Desktop Mode. Your board lives in that browser's local storage. It's also an installable PWA.
 
-**Desktop app (Windows):** prebuilt installers are on the [**Releases**](https://github.com/wpggLabs/muraldesk/releases/latest) page.
+**Desktop app** — prebuilt installers for all three platforms are on the [**Releases**](https://github.com/wpggLabs/muraldesk/releases/latest) page:
 
-1. Download `muraldesk-Setup-<version>.exe` from the latest release.
-2. Run it. The installer is **unsigned**, so Windows SmartScreen may warn on first launch — click **More info → Run anyway**.
-3. Launch muraldesk from the Start menu.
+| OS          | Download                                                              | First-launch note                                      |
+| ----------- | --------------------------------------------------------------------- | ------------------------------------------------------ |
+| **Windows** | `muraldesk-Setup-<version>.exe`                                       | Unsigned → SmartScreen: **More info → Run anyway**     |
+| **macOS**   | `muraldesk-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel) | Unsigned → right-click the app → **Open** (Gatekeeper) |
+| **Linux**   | `muraldesk-<version>-x86_64.AppImage` (`chmod +x`, run) or the `.deb` | AppImage needs a FUSE runtime on some distros          |
 
-The desktop app **keeps itself up to date**: it checks GitHub Releases on launch, downloads new versions in the background, and installs on quit. This is the only network request muraldesk makes on its own — turn it off any time via the tray's _Startup → Check for updates_ toggle.
+The desktop app **keeps itself up to date** (Windows & Linux/AppImage): it checks GitHub Releases on launch, downloads new versions in the background, and installs on quit. This is the only network request muraldesk makes on its own — turn it off any time via the tray's _Startup → Check for updates_ toggle. _(macOS auto-update needs code signing, which is out of scope while unsigned — grab new macOS builds from Releases.)_
 
-Each release is built automatically from a version tag (see [Releasing](#releasing)). On macOS / Linux? Build it yourself with [`npm run build:desktop`](#run-locally).
+Each release is built automatically from a version tag on Windows, macOS, and Linux runners (see [Releasing](#releasing)). Prefer to build it yourself? [`npm run build:desktop`](#run-locally) builds for your current OS.
 
 ---
 
@@ -115,8 +117,8 @@ A single Add-Link input becomes the right card based on the URL — no source pi
 
 Windows scrambles desktop icons whenever monitors change — muraldesk doesn't. Pin your real project folders to the mural and they stay exactly where you put them, forever.
 
-- **Drag a folder from Explorer onto muraldesk** (or use the **📂 Folder** pill) → its desktop icon disappears and a folder card appears on the mural.
-- **The folder never moves.** muraldesk only sets the OS _hidden_ attribute — the folder stays at its exact original path, fully usable from Explorer, your editor, git, and terminals. No copy, no move, no rename, ever.
+- **Drag a folder from your file manager onto muraldesk** (or use the **📂 Folder** pill) → its desktop icon disappears and a folder card appears on the mural.
+- **The folder never moves.** muraldesk only sets the OS _hidden_ attribute (Windows `attrib +h`, macOS `chflags hidden`) — the folder stays at its exact original path, fully usable from your file manager, editor, git, and terminals. No copy, no move, no rename, ever. _(On Linux there's no hidden attribute, so folders pin as visible pointer cards instead.)_
 - **Or pin without hiding.** Uncheck _"Hide its desktop icon"_ in the Pin dialog to keep the folder visible on the desktop too — the card is then a pure pointer, and removing it leaves the folder completely untouched.
 - **Double-click the card** to open the folder in Explorer. **Eject** (or delete the card) and the desktop icon comes right back — **instantly, regardless of folder size** (it's a single attribute flip; contents are never touched).
 - **Positions survive everything** — refresh, reboot, monitor connects/disconnects, resolution changes — because muraldesk owns its own layout. Move the muraldesk window to another screen and the folders travel with it.
@@ -177,14 +179,14 @@ Anything that isn't `http:` or `https:` is stripped before a card is ever create
 
 ## Tech stack
 
-| Layer         | Choice                                              |
-| ------------- | --------------------------------------------------- |
-| Renderer      | React 18 · Vite 5                                   |
-| Drag / resize | `react-rnd`                                         |
-| Desktop shell | Electron 31                                         |
-| Packaging     | electron-builder 25 (NSIS Windows installer)        |
-| Persistence   | `localStorage` (layout) · IndexedDB (media blobs)   |
-| PWA           | Hand-rolled `manifest.webmanifest` + service worker |
+| Layer         | Choice                                                              |
+| ------------- | ------------------------------------------------------------------- |
+| Renderer      | React 18 · Vite 5                                                   |
+| Drag / resize | `react-rnd`                                                         |
+| Desktop shell | Electron 31                                                         |
+| Packaging     | electron-builder 25 (Windows NSIS · macOS dmg · Linux AppImage/deb) |
+| Persistence   | `localStorage` (layout) · IndexedDB (media blobs)                   |
+| PWA           | Hand-rolled `manifest.webmanifest` + service worker                 |
 
 No backend. No auth. No analytics. No telemetry.
 
@@ -212,18 +214,20 @@ npm run dev:desktop
 
 Spins up a dedicated Vite instance on `http://localhost:5173` and launches Electron pointed at it. Hot-reload works for renderer code; main-process changes need a manual restart.
 
-### Build the Windows app
+### Build the desktop app
 
 ```bash
-npm run build:desktop
+npm run build:desktop         # builds for your current OS
 ```
 
-Expected output:
+`electron-builder` can only build for the OS it runs on, so each platform is
+built on its own machine (that's what the release CI matrix does):
 
-```
-release/muraldesk-Setup-<version>.exe   ← NSIS installer (+ .blockmap and latest.yml for auto-update)
-release/win-unpacked/muraldesk.exe      ← unpacked binary
-```
+| OS      | Command                       | Output in `release/`                                                  |
+| ------- | ----------------------------- | --------------------------------------------------------------------- |
+| Windows | `npm run build:desktop:win`   | `muraldesk-Setup-<version>.exe` (+ `.blockmap`, `latest.yml`)         |
+| macOS   | `npm run build:desktop:mac`   | `muraldesk-<version>-{arm64,x64}.dmg` + `.zip` (+ `latest-mac.yml`)   |
+| Linux   | `npm run build:desktop:linux` | `muraldesk-<version>-x86_64.AppImage` + `.deb` (+ `latest-linux.yml`) |
 
 For a folder build with no installer (quick smoke test):
 
@@ -231,7 +235,7 @@ For a folder build with no installer (quick smoke test):
 npm run build:desktop:dir
 ```
 
-The installer is unsigned by default — see [Current limitations](#current-limitations).
+Installers are unsigned by default — see [Current limitations](#current-limitations).
 
 ### Develop
 
@@ -277,8 +281,10 @@ Windows installer and uploads `muraldesk-Setup-<version>.exe` to the matching
 
 - **Not a full wallpaper engine.** The overlay is a transparent window drawn _on top of_ the desktop, not a true OS wallpaper layer drawn _under_ desktop icons.
 - **Multi-monitor is single-window.** Current-display and all-display overlays work today; **separate independent boards per monitor are not available yet**.
-- **Unsigned Windows installer.** First-time launchers see a SmartScreen warning and have to click _More info → Run anyway_. Code signing requires a paid certificate.
-- **Desktop builds need a real desktop OS.** Use Windows, macOS, or Linux for `dev:desktop` and `build:desktop`.
+- **Unsigned installers.** First launch shows the OS "unrecognized app" prompt — Windows SmartScreen (_More info → Run anyway_) or macOS Gatekeeper (right-click → _Open_). Code signing requires a paid certificate.
+- **Folder-icon hiding is Windows & macOS only.** Linux has no per-folder "hidden" attribute, so on Linux a pinned folder becomes a **visible pointer card** (the card still works; the desktop icon just isn't hidden). The folder is never moved on any OS.
+- **Auto-update runs on Windows & Linux (AppImage).** macOS auto-update requires code signing (out of scope while unsigned) — update macOS by grabbing the latest `.dmg` from Releases.
+- **Uninstall auto-restores hidden folders on Windows only** (via the NSIS uninstaller). On macOS/Linux there's no uninstaller hook, so un-hide first with the tray's _Restore hidden folders_ before removing the app (folders are also recoverable manually — `chflags nohidden` on macOS).
 - **No cloud sync, by design.** Backup is a manual, explicit step.
 - **Web-version media is per-browser-profile.** IndexedDB is per-origin / per-profile. Use Backup to move between browsers.
 - **Some link previews depend on the target site.** Sites that block embedding via `X-Frame-Options` or `Content-Security-Policy` fall back to a favicon + title card.

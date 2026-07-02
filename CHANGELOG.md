@@ -5,6 +5,24 @@ All notable changes to muraldesk are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0]
+
+### Added
+
+- **macOS and Linux desktop builds.** Every release now ships a Windows installer
+  (`.exe`), macOS disk images (`.dmg` for Intel and Apple Silicon, plus `.zip`),
+  and Linux packages (`.AppImage` and `.deb`) — built by a per-OS release matrix.
+- Auto-update on Linux (AppImage) alongside Windows; macOS gets update feeds too
+  (installing them needs code signing, which is not yet in place).
+
+### Platform notes
+
+- Folder-icon hiding uses the OS hidden attribute — Windows (`attrib`) and macOS
+  (`chflags`). On Linux (no such attribute) a pinned folder becomes a visible
+  pointer card; the folder is never moved on any platform.
+- The uninstall-time restore of hidden folders is Windows-only (NSIS hook); on
+  macOS/Linux use the tray's _Restore hidden folders_ before removing the app.
+
 ## [1.1.1]
 
 ### Fixed

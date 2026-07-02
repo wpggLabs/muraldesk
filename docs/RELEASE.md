@@ -58,22 +58,24 @@ npm run dev:desktop
 
 ---
 
-## Build the Windows installer
+## Build the desktop app
 
 ```bash
-npm run build:desktop
+npm run build:desktop         # builds for the current OS
 ```
 
-This runs `npm run build:web` (Vite production build → `dist/`) and then `electron-builder --win` (NSIS).
+`electron-builder` only targets the OS it runs on, so each platform is built on
+its own machine (the release workflow does this via a windows/macOS/Linux
+matrix). Explicit per-platform scripts:
 
-### Expected output
+| OS      | Command               | Output in `release/`                                                |
+| ------- | --------------------- | ------------------------------------------------------------------- |
+| Windows | `build:desktop:win`   | `muraldesk-Setup-<version>.exe` · `.blockmap` · `latest.yml`        |
+| macOS   | `build:desktop:mac`   | `muraldesk-<version>-{arm64,x64}.dmg` · `.zip` · `latest-mac.yml`   |
+| Linux   | `build:desktop:linux` | `muraldesk-<version>-x86_64.AppImage` · `.deb` · `latest-linux.yml` |
 
-```
-release/muraldesk-Setup-<version>.exe            ← NSIS installer
-release/muraldesk-Setup-<version>.exe.blockmap   ← differential-download map
-release/latest.yml                               ← auto-update feed
-release/win-unpacked/muraldesk.exe               ← unpacked binary
-```
+The `.blockmap` + `latest*.yml` files are the electron-updater feed and **must**
+be uploaded to the release for auto-update to resolve (the workflow does this).
 
 For a folder build with no installer (faster smoke test):
 
@@ -81,7 +83,12 @@ For a folder build with no installer (faster smoke test):
 npm run build:desktop:dir
 ```
 
-Produces `release/win-unpacked/muraldesk.exe` only.
+### Signing / notarization (not configured)
+
+All targets ship **unsigned**: Windows → SmartScreen, macOS → Gatekeeper
+(right-click → Open), Linux AppImage → no prompt. macOS **auto-update requires
+signing**, so unsigned macOS users update by downloading the new `.dmg`. Windows
+and Linux (AppImage) auto-update works unsigned.
 
 ---
 
@@ -195,15 +202,19 @@ npm version patch          # or minor / major — bumps package.json + creates t
 git push --follow-tags     # pushes the commit and the tag
 ```
 
-Pushing a `v*.*.*` tag triggers a Windows build that publishes the installer,
-its `.blockmap`, and `latest.yml` (the auto-update feed) to a GitHub Release
-with generated notes. Nothing is uploaded by hand.
+Pushing a `v*.*.*` tag triggers a **three-OS matrix** (windows-latest,
+macos-latest, ubuntu-latest). Each runner builds its own installers and uploads
+them — plus the matching update feed — to the same GitHub Release with generated
+notes. Nothing is uploaded by hand. `fail-fast: false`, so one platform failing
+doesn't abort the others.
 
 After the workflow goes green, sanity-check the release page:
 
-- [ ] All three assets are attached (`.exe`, `.exe.blockmap`, `latest.yml`).
+- [ ] Windows assets: `.exe`, `.exe.blockmap`, `latest.yml`.
+- [ ] macOS assets: `arm64` + `x64` `.dmg` and `.zip`, `latest-mac.yml`.
+- [ ] Linux assets: `.AppImage`, `.deb`, `latest-linux.yml`.
 - [ ] The release is published (not a draft) and the tag matches `package.json`.
-- [ ] Add a note about the SmartScreen warning to the release notes if the
+- [ ] Add a note about the unsigned-app prompts (SmartScreen / Gatekeeper) if the
       generated notes don't already carry one.
 
 ---

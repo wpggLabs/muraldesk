@@ -1,14 +1,15 @@
 name: Release
 
-# Builds the Windows installer and attaches it to a GitHub Release whenever
-# you push a version tag, e.g.:
+# Builds muraldesk for Windows, macOS, and Linux and attaches every installer
+# plus its electron-updater feed to a GitHub Release whenever you push a
+# version tag, e.g.:
 #
-#   npm version 1.0.1        # bumps package.json + creates the v1.0.1 tag
+#   npm version patch        # bumps package.json + creates the tag
 #   git push --follow-tags   # pushes the commit and the tag
 #
-# The tagged run produces release/muraldesk-Setup-<version>.exe and uploads it
-# to the Releases page as a downloadable asset. (The installer is unsigned, so
-# first-time users will see a Windows SmartScreen prompt.)
+# One matrix job per OS (each platform can only be built on its own runner).
+# All jobs upload to the same release. Installers are unsigned, so first-time
+# users see the platform's "unrecognized app" prompt (SmartScreen / Gatekeeper).
 
 on:
   push:
@@ -19,8 +20,31 @@ permissions:
   contents: write
 
 jobs:
-  build-windows:
-    runs-on: windows-latest
+  release:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: win
+            artifacts: |
+              release/*.exe
+              release/*.blockmap
+              release/latest.yml
+          - os: macos-latest
+            platform: mac
+            artifacts: |
+              release/*.dmg
+              release/*.zip
+              release/*.blockmap
+              release/latest-mac.yml
+          - os: ubuntu-latest
+            platform: linux
+            artifacts: |
+              release/*.AppImage
+              release/*.deb
+              release/latest-linux.yml
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
 
@@ -33,22 +57,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Build only — no token here, so electron-builder never tries to
-      # publish on its own. The upload is handled explicitly below so the
-      # release contents are predictable.
-      - name: Build Windows installer
-        run: npm run build:desktop -- --publish never
+      # Build only — no token here, so electron-builder never tries to publish
+      # on its own. The upload below is explicit so the release contents are
+      # predictable and consistent across platforms.
+      - name: Build ${{ matrix.platform }} desktop app
+        run: npm run build:web && npx electron-builder --${{ matrix.platform }} --publish never
 
-      # latest.yml + the .blockmap are the electron-updater feed: installed
-      # apps poll latest.yml on the Releases page to discover new versions
-      # and use the blockmap for differential downloads. Without them,
-      # auto-update silently no-ops.
-      - name: Publish installer and update feed to the GitHub Release
+      # Each platform uploads its own installers plus the matching update feed
+      # (latest.yml / latest-mac.yml / latest-linux.yml) so installed apps can
+      # discover new versions. Uploads from all three jobs land on one release.
+      - name: Publish ${{ matrix.platform }} artifacts to the GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            release/*.exe
-            release/*.blockmap
-            release/latest.yml
+          files: ${{ matrix.artifacts }}
           fail_on_unmatched_files: true
           generate_release_notes: true
