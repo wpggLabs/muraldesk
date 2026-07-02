@@ -16,7 +16,7 @@ The product succeeds when users stop noticing it's there and just glance at it.
 
 muraldesk is for people who already collect visual material and have nowhere quiet to put it.
 
-- **Developers** — pinning API docs, screenshots of bugs, reference UIs, and a looping demo clip while working.
+- **Developers** — pinning API docs, screenshots of bugs, reference UIs, a looping demo clip, and their active **project folders** while working.
 - **Designers** — moodboards, color palettes, type specimens, reference videos, client links.
 - **Researchers** — a wall of screenshots, paper figures, tab snapshots, and quote notes for a project.
 - **Streamers** — chat overlays, scene references, asset previews, looping highlight clips.
@@ -34,6 +34,7 @@ The common thread: visual material that's **glanceable, ambient, persistent, and
 - Pin **YouTube / Spotify / SoundCloud / CodePen** embeds you actually use, instead of leaving 30 tabs open.
 - Build a **moodboard** that survives a reboot and doesn't live in a tab.
 - Drop screenshots into a **bug-investigation wall**, then Backup the whole thing as evidence.
+- **Pin your active project folders** to the mural (desktop app) — their desktop icons hide, and the cards stay put through reboots, monitor changes, and screen moves instead of being scrambled by Windows.
 - Use **Desktop Mode** for a focus session — the entire screen becomes the mural.
 
 ---
@@ -70,9 +71,12 @@ Three components do the heavy lifting:
 - Portable `.muraldesk.json` backup with embedded media; layout-only Export; auto-detecting Import.
 - Electron transparent overlay with click-through and a system tray.
 - Desktop Mode covering the **current** display, plus an **All-displays** mode that spans every monitor.
-- Tidy (shelf-pack), Focus (centered card), Snap (24 px grid), board opacity, theme, accent.
+- **Folder cards** (desktop app): pin real folders by hiding their desktop icon in place (the folder never moves); Eject / delete / uninstall all restore it.
+- Tidy (shelf-pack), Focus (centered card), Snap (24 px grid), undo/redo, arrow-key nudge, board opacity, theme, accent.
 - Compact toolbar with a **More** menu, in-app keyboard-shortcuts modal, sample board, empty state.
-- PWA install with a branded icon set; offline app shell via service worker.
+- In-app toast notifications and a themed confirm dialog (no native `alert`/`confirm`).
+- Automatic updates for the desktop app (GitHub Releases; toggleable in the tray).
+- PWA install with a branded icon set; offline app shell via service worker; hosted browser demo.
 - Branded **Vastago** wordmark loaded locally — no third-party font CDN.
 
 ---
@@ -86,6 +90,7 @@ Three components do the heavy lifting:
 - **No cloud sync, by design.** Backup is a manual, explicit step.
 - **Web-version media is per-browser-profile** (IndexedDB is per-origin / per-profile).
 - **Some link previews depend on the target site** — pages that block embedding via `X-Frame-Options` / CSP fall back to favicon + title cards.
+- **Folder cards need the OS hidden attribute** — supported on Windows and macOS; on Linux (no such attribute) a pinned folder becomes a plain shortcut card without hiding its icon. Folders are never moved; only the hidden flag is toggled.
 
 ---
 
