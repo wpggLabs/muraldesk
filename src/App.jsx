@@ -192,19 +192,62 @@ export default function App() {
     window.muraldesk?.closeWindow?.()
   }, [])
 
+  // Mirror of `items` for synchronous reads inside stable callbacks
+  // (removal/eject/clear need item lookups without taking `items` as a
+  // dependency, which would recreate the callbacks on every edit and
+  // defeat BoardItem's memo).
+  const itemsRef = useRef(items)
+  useEffect(() => {
+    itemsRef.current = items
+  }, [items])
+
+  // Un-hide the real folder behind a folder card (Electron only; no-op on
+  // web / non-folder items). Called on EVERY code path that discards a
+  // folder card — delete, eject, clear, import-replace — so a hidden
+  // folder can never be orphaned without a card pointing at it. Fire-and-
+  // forget: main treats unmanaged/missing paths as success, and the tray's
+  // "Restore hidden folders" remains the catch-all.
+  const unhideFolderItem = useCallback((it) => {
+    if (it?.type === 'folder' && typeof it.path === 'string') {
+      window.muraldesk?.folderUnhide?.(it.path)?.catch?.(() => {})
+    }
+  }, [])
+
   // Stable per-item callbacks. BoardItem is memoized, so every prop we
   // pass it must be referentially stable across unrelated re-renders —
   // inline closures in the items.map() would defeat the memo and put us
   // back to "every card re-renders when one moves".
+  //
+  // Removing a folder card doubles as Eject (see unhideFolderItem above),
+  // so the mini-toolbar ✕, the Delete key, and FolderCard's Eject button
+  // all restore the folder's desktop icon.
   const handleRemoveItem = useCallback(
     (id) => {
+      unhideFolderItem(itemsRef.current.find((i) => i.id === id))
       removeItem(id)
       setSelectedId((prev) => (prev === id ? null : prev))
     },
-    [removeItem],
+    [removeItem, unhideFolderItem],
   )
   const handleRequestFocus = useCallback((id) => setFocusedItemId(id), [])
   const handleExitFocus = useCallback(() => setFocusedItemId(null), [])
+
+  // Clear must un-hide every pinned folder before wiping the board —
+  // otherwise "Clear" would leave folders invisible with no card left to
+  // eject them.
+  const handleClearBoard = useCallback(() => {
+    for (const it of itemsRef.current) unhideFolderItem(it)
+    clearBoard()
+    setSelectedId(null)
+  }, [clearBoard, unhideFolderItem])
+
+  // Same invariant for import-replace: the incoming layout discards the
+  // current cards, so their folders must resurface first. (Imported
+  // folder cards are pointers only — import NEVER hides anything; hiding
+  // requires an explicit drop/pick gesture.)
+  const handleBeforeReplace = useCallback(() => {
+    for (const it of itemsRef.current) unhideFolderItem(it)
+  }, [unhideFolderItem])
 
   // Pick a spawn position for new items. In Desktop Canvas Mode the
   // BrowserWindow covers the full display, so the default jitter
@@ -302,6 +345,150 @@ export default function App() {
     [addItem, spawnPosFor],
   )
 
+  // Pin a real folder as a card (Electron only). The folder never moves —
+  // muraldesk hides its desktop icon (OS hidden attribute, reversible,
+  // recorded in a manifest that the uninstaller also restores) and the
+  // card becomes the folder's home on the mural. Every pin requires an
+  // explicit user gesture (drop or picker) plus a confirm; imports can
+  // never trigger a hide.
+  const pinFolder = useCallback(
+    async (folderPath, pos) => {
+      const bridge = window.muraldesk
+      if (!bridge?.folderHide) return
+      const info = await bridge.folderInfo(folderPath)
+      if (!info?.exists || !info.isDirectory) {
+        toast('That is not a folder that muraldesk can pin.', { variant: 'error' })
+        return
+      }
+      const lower = folderPath.toLowerCase()
+      if (
+        itemsRef.current.some(
+          (i) =>
+            i.type === 'folder' && typeof i.path === 'string' && i.path.toLowerCase() === lower,
+        )
+      ) {
+        toast(`"${info.name}" is already pinned.`, { variant: 'warn' })
+        return
+      }
+      const ok = await confirm(
+        `Pin "${info.name}" to muraldesk?\n\nThe folder stays exactly where it is — only its desktop icon is hidden while it lives here. Eject the card anytime (or uninstall muraldesk) and the icon comes right back.`,
+        { title: 'Pin folder', confirmLabel: 'Pin folder' },
+      )
+      if (!ok) return
+      const res = await bridge.folderHide(folderPath)
+      if (!res?.ok) {
+        if (res?.reason === 'protected') {
+          toast(
+            "That folder can't be pinned — it's a system location (Desktop, user profile, drive root, …).",
+            {
+              variant: 'error',
+            },
+          )
+          return
+        }
+        // Unsupported platform / attribute failure: still useful as a
+        // plain shortcut card, just without the icon-hiding.
+        toast('Could not hide the folder icon — pinned as a shortcut instead.', {
+          variant: 'warn',
+        })
+      }
+      const w = 180
+      const h = 150
+      addItem('folder', {
+        path: folderPath,
+        label: info.name,
+        width: w,
+        height: h,
+        ...(pos && Number.isFinite(pos.x)
+          ? { x: Math.max(20, Math.round(pos.x)), y: Math.max(20, Math.round(pos.y)) }
+          : spawnPosFor(w, h, { center: true })),
+      })
+      if (res?.ok) {
+        toast(`"${info.name}" pinned — its desktop icon is hidden until you eject it.`, {
+          variant: 'success',
+        })
+      }
+    },
+    [addItem, spawnPosFor, toast, confirm],
+  )
+
+  // Toolbar "Folder" pill → native directory picker → same pin flow as
+  // drag-and-drop. The picker is also the reliable path while the window
+  // is a click-through overlay.
+  const handleAddFolder = useCallback(async () => {
+    const p = await window.muraldesk?.folderPick?.()
+    if (p) await pinFolder(p)
+  }, [pinFolder])
+
+  // Drag-and-drop from Explorer (Electron only): folders pin as folder
+  // cards; image/video files become media cards via the existing
+  // addMediaItem path; anything else is skipped with a note.
+  //
+  // Click-through wrinkle: an OS (OLE) drop never reaches a window that
+  // is ignoring mouse events, so on dragenter we force click-through OFF
+  // for the duration of the drag and show a drop overlay. The
+  // click-through hook's next cursor hit-test restores normal behavior
+  // after the drag ends.
+  const [dropActive, setDropActive] = useState(false)
+  useEffect(() => {
+    if (!isElectron) return undefined
+    const bridge = window.muraldesk
+    let depth = 0
+    const hasFiles = (e) =>
+      !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')
+    const onDragEnter = (e) => {
+      if (!hasFiles(e)) return
+      e.preventDefault()
+      depth += 1
+      setDropActive(true)
+      bridge?.setIgnoreMouseEvents?.(false)
+    }
+    const onDragOver = (e) => {
+      if (hasFiles(e)) e.preventDefault()
+    }
+    const onDragLeave = (e) => {
+      if (!hasFiles(e)) return
+      depth = Math.max(0, depth - 1)
+      if (depth === 0) setDropActive(false)
+    }
+    const onDrop = async (e) => {
+      if (!hasFiles(e)) return
+      e.preventDefault()
+      depth = 0
+      setDropActive(false)
+      const files = Array.from(e.dataTransfer.files)
+      // Stagger multiple drops so cards don't stack perfectly.
+      let offset = 0
+      for (const file of files) {
+        const p = bridge?.getPathForFile?.(file)
+        const pos = { x: e.clientX + offset, y: e.clientY + offset }
+        const info = p ? await bridge.folderInfo(p) : null
+        if (info?.isDirectory) {
+          // Sequential awaits so each folder's confirm dialog opens after
+          // the previous one settles (the confirm provider is single-dialog).
+          await pinFolder(p, pos)
+        } else if (file.type && file.type.startsWith('image/')) {
+          addMediaItem('image', file, { width: 300, height: 220, ...pos })
+        } else if (file.type && file.type.startsWith('video/')) {
+          addMediaItem('video', file, { width: 360, height: 240, loop: true, muted: true, ...pos })
+        } else {
+          toast(`"${file.name}" skipped — drop folders, images, or videos.`, { variant: 'warn' })
+        }
+        offset += 28
+      }
+    }
+    window.addEventListener('dragenter', onDragEnter)
+    window.addEventListener('dragover', onDragOver)
+    window.addEventListener('dragleave', onDragLeave)
+    window.addEventListener('drop', onDrop)
+    return () => {
+      window.removeEventListener('dragenter', onDragEnter)
+      window.removeEventListener('dragover', onDragOver)
+      window.removeEventListener('dragleave', onDragLeave)
+      window.removeEventListener('drop', onDrop)
+    }
+  }, [isElectron, pinFolder, addMediaItem, toast])
+
   // Tidy: shelf-pack every item left-to-right, top-to-bottom into the
   // visible viewport area, preserving each item's width/height. Only
   // x/y are updated, via the same `updateItem` API the drag/resize
@@ -388,15 +575,18 @@ export default function App() {
     toast,
     confirm,
     onAfterImport: handleClearSelection,
+    onBeforeReplace: handleBeforeReplace,
   })
 
   // Global keyboard shortcuts (chords, undo/redo, arrow-key nudge, Esc,
   // Delete, `?`). See src/hooks/useKeyboardShortcuts.js for the full map.
+  // Delete goes through handleRemoveItem so removing a folder card via
+  // the keyboard also un-hides the real folder.
   useKeyboardShortcuts({
     items,
     selectedId,
     setSelectedId,
-    removeItem,
+    removeItem: handleRemoveItem,
     updateItem,
     undo,
     redo,
@@ -513,10 +703,8 @@ export default function App() {
         onAddVideo={handleAddVideo}
         onAddNote={handleAddNote}
         onAddLink={handleAddLink}
-        onClear={() => {
-          clearBoard()
-          setSelectedId(null)
-        }}
+        onAddFolder={handleAddFolder}
+        onClear={handleClearBoard}
         onSampleBoard={handleSampleBoard}
         onTidy={handleTidy}
         onUndo={undo}
@@ -550,6 +738,44 @@ export default function App() {
         manualOverride={manualToolbarOverride}
         onOpenShortcuts={() => setShortcutsOpen(true)}
       />
+
+      {/* Drop overlay — visible while an Explorer drag is over the window.
+          Purely visual (pointerEvents none): the drop itself is handled by
+          the window-level listeners, and click-through was already forced
+          off on dragenter so the OLE drop reaches us anywhere. */}
+      {dropActive && (
+        <div
+          aria-hidden
+          style={{
+            position: 'fixed',
+            inset: 10,
+            zIndex: 99998,
+            pointerEvents: 'none',
+            border: '2px dashed var(--accent)',
+            borderRadius: 'var(--radius-lg)',
+            background: 'rgba(var(--accent-rgb), 0.06)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            animation: 'muraldesk-overlay-in var(--t-fast) var(--ease-out)',
+          }}
+        >
+          <div
+            style={{
+              padding: '10px 18px',
+              borderRadius: 'var(--radius-pill)',
+              background: 'var(--surface-glass-strong)',
+              border: '1px solid var(--accent)',
+              color: 'var(--text)',
+              fontSize: 13.5,
+              fontWeight: 600,
+              boxShadow: 'var(--shadow)',
+            }}
+          >
+            Drop to pin — folders hide from the desktop, images &amp; videos become cards
+          </div>
+        </div>
+      )}
 
       <ShortcutsModal
         open={shortcutsOpen}

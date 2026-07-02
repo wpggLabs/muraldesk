@@ -5,6 +5,24 @@ All notable changes to muraldesk are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0]
+
+### Added
+
+- **Folder cards** (desktop app): pin real folders to the mural by dragging
+  them from Explorer or via the toolbar's Folder picker. The folder's desktop
+  icon is hidden (OS hidden attribute — the folder itself never moves) and the
+  card becomes its stable home: positions survive refreshes, reboots, and
+  display changes, and travel with the muraldesk window across screens.
+  Double-click opens the folder; Eject (or deleting the card) restores the
+  desktop icon.
+- Safety net around folder cards: hides are recorded in a manifest, the
+  Windows uninstaller un-hides everything automatically, the tray gains a
+  "Restore hidden folders" action, and Clear / board-replacing imports un-hide
+  affected folders first. Directories only; system locations refused.
+- Dropping image/video files from Explorer onto the desktop app now adds them
+  as media cards.
+
 ## [1.0.1]
 
 ### Added

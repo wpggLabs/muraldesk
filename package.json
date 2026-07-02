@@ -91,7 +91,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "muraldesk"
+      "shortcutName": "muraldesk",
+      "include": "build/installer.nsh"
     }
   },
   "author": "wpggLabs",

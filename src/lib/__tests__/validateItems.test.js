@@ -2,6 +2,22 @@ import { describe, it, expect } from 'vitest'
 import { normalizeItem, normalizeItems } from '../validateItems'
 
 describe('normalizeItem', () => {
+  it('accepts folder items and preserves their path', () => {
+    const n = normalizeItem({
+      id: 'f1',
+      type: 'folder',
+      path: 'C:\\Users\\me\\Desktop\\project',
+      label: 'project',
+      x: 10,
+      y: 10,
+      width: 180,
+      height: 150,
+    })
+    expect(n).not.toBeNull()
+    expect(n.type).toBe('folder')
+    expect(n.path).toBe('C:\\Users\\me\\Desktop\\project')
+  })
+
   it('drops items with no id or unknown type', () => {
     expect(normalizeItem(null)).toBeNull()
     expect(normalizeItem({ type: 'note' })).toBeNull() // no id

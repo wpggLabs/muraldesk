@@ -12,9 +12,14 @@
 // sandbox stay on; the renderer only talks to main via the named IPC
 // channels listed below.
 
-const { contextBridge, ipcRenderer } = require('electron')
+const { contextBridge, ipcRenderer, webUtils } = require('electron')
 
 const FULLSCREEN_CHANNEL = 'desktop:fullscreen-changed'
+
+// Shared guard for the folder channels: only forward sane string paths,
+// mirroring the stricter validation in main. Everything else resolves to
+// a null/failed result instead of crossing the bridge.
+const isPathString = (p) => typeof p === 'string' && p.length > 0 && p.length < 4096
 
 contextBridge.exposeInMainWorld('muraldesk', {
   isElectron: true,
@@ -65,4 +70,36 @@ contextBridge.exposeInMainWorld('muraldesk', {
   // any mousemove event has arrived, so the initial click-through
   // state is always correct.
   getCursorPositionInWindow: () => ipcRenderer.invoke('window:get-cursor-position-in-window'),
+
+  // ---- Folder cards (hide-in-place) ----
+  //
+  // The renderer never sees Node APIs; it gets the absolute path of a
+  // dropped File via webUtils (the sandbox-safe replacement for the
+  // removed File.path), and drives everything else through the narrow,
+  // validated folder:* channels in main. Hide/unhide flip only the OS
+  // hidden attribute — main enforces directory-only, protected-path,
+  // and managed-manifest rules regardless of what the renderer sends.
+  getPathForFile: (file) => {
+    try {
+      return webUtils.getPathForFile(file) || null
+    } catch {
+      return null
+    }
+  },
+  folderInfo: (p) =>
+    isPathString(p) ? ipcRenderer.invoke('folder:info', p) : Promise.resolve(null),
+  folderHide: (p) =>
+    isPathString(p)
+      ? ipcRenderer.invoke('folder:hide', p)
+      : Promise.resolve({ ok: false, reason: 'invalid-path' }),
+  folderUnhide: (p) =>
+    isPathString(p)
+      ? ipcRenderer.invoke('folder:unhide', p)
+      : Promise.resolve({ ok: false, reason: 'invalid-path' }),
+  folderUnhideAll: () => ipcRenderer.invoke('folder:unhide-all'),
+  folderOpen: (p) =>
+    isPathString(p)
+      ? ipcRenderer.invoke('folder:open', p)
+      : Promise.resolve({ ok: false, reason: 'invalid-path' }),
+  folderPick: () => ipcRenderer.invoke('folder:pick'),
 })

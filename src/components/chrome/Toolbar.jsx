@@ -29,6 +29,7 @@ function Toolbar(
     onAddVideo,
     onAddNote,
     onAddLink,
+    onAddFolder,
     onClear,
     onSampleBoard,
     // Tidy: shelf-packs every item into a clean grid inside the
@@ -616,6 +617,17 @@ function Toolbar(
           <PillBtn icon="🎬" label="Video" onClick={() => videoInputRef.current?.click()} />
           <PillBtn icon="📝" label="Note" onClick={onAddNote} />
           <PillBtn icon="🔗" label="Link" onClick={() => setLinkDialog(true)} />
+          {/* Folder cards are Electron-only: the web build has no real
+              filesystem access, so the pill never renders there. Drag &
+              drop from Explorer is the other entry point. */}
+          {isElectron && (
+            <PillBtn
+              icon="📂"
+              label="Folder"
+              onClick={() => onAddFolder && onAddFolder()}
+              title="Pin a real folder — hides its desktop icon until you eject it (or drag one in from Explorer)"
+            />
+          )}
 
           <Divider />
 

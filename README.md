@@ -24,6 +24,7 @@
 
 <sub>
   <a href="#core-features">Features</a> ·
+  <a href="#folder-cards-desktop">Folder Cards</a> ·
   <a href="#desktop-mode">Desktop Mode</a> ·
   <a href="#smart-link-behavior">Smart Embeds</a> ·
   <a href="#try-it--download">Try / Download</a> ·
@@ -83,6 +84,7 @@ Each release is built automatically from a version tag (see [Releasing](#releasi
 - **Videos** — local files or direct URLs, silent looping by default with hover controls.
 - **Notes** — editable text cards with a small color palette.
 - **Links** — see Smart link behavior below.
+- **Folders** (desktop app) — pin real project folders to the mural; see [Folder cards](#folder-cards-desktop) below.
 - Per-card **hover-only** controls: opacity · fit (cover / contain) · lock · duplicate · delete.
 - **Tidy** shelf-packs every card into a clean grid inside the viewport.
 - **Undo / redo** (`Ctrl/Cmd + Z` · `Ctrl/Cmd + Shift + Z`) for moves, resizes, styling, note edits, and Tidy.
@@ -106,6 +108,19 @@ A single Add-Link input becomes the right card based on the URL — no source pi
 - One-click **Backup** writes a single portable `.muraldesk.json` file (layout + base64-inlined media).
 - **Layout-only Export** for quick sharing without media.
 - **Import** auto-detects which of the two formats it's reading and re-sanitizes link URLs on the way in.
+
+---
+
+## Folder cards (desktop)
+
+Windows scrambles desktop icons whenever monitors change — muraldesk doesn't. Pin your real project folders to the mural and they stay exactly where you put them, forever.
+
+- **Drag a folder from Explorer onto muraldesk** (or use the **📂 Folder** pill) → its desktop icon disappears and a folder card appears on the mural.
+- **The folder never moves.** muraldesk only sets the OS _hidden_ attribute — the folder stays at its exact original path, fully usable from Explorer, your editor, git, and terminals. No copy, no move, no rename, ever.
+- **Double-click the card** to open the folder in Explorer. **Eject** (or delete the card) and the desktop icon comes right back.
+- **Positions survive everything** — refresh, reboot, monitor connects/disconnects, resolution changes — because muraldesk owns its own layout. Move the muraldesk window to another screen and the folders travel with it.
+- **Uninstall-safe by design:** every hidden folder is recorded in a manifest, the uninstaller un-hides them all automatically, the tray has a one-click _Restore hidden folders_, and even in the worst case the folders are just standard hidden folders anyone can un-hide from Explorer — no muraldesk required.
+- **Guard rails:** directories only (never files), system locations (Desktop itself, user profile, drive roots) are refused, and clearing or replacing the board always un-hides the affected folders first.
 
 ---
 

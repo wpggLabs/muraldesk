@@ -57,7 +57,18 @@ function sanitizeLinks(arr) {
   })
 }
 
-export function useBoardIO({ items, exportLayout, importLayout, toast, confirm, onAfterImport }) {
+export function useBoardIO({
+  items,
+  exportLayout,
+  importLayout,
+  toast,
+  confirm,
+  onAfterImport,
+  // Runs right before an import replaces the board — App uses it to
+  // un-hide any pinned real folders whose cards are about to be
+  // discarded, so no hidden folder is ever orphaned by an import.
+  onBeforeReplace,
+}) {
   // Quick layout export: a small JSON file with item metadata only.
   // Cross-machine portability uses handleExportBackup below.
   const handleExport = useCallback(() => {
@@ -186,6 +197,7 @@ export function useBoardIO({ items, exportLayout, importLayout, toast, confirm, 
             toast(`Could not restore backup: ${err.message}`, { variant: 'error' })
             return
           }
+          onBeforeReplace && onBeforeReplace()
           await importLayout(restoreResult.items)
           onAfterImport && onAfterImport()
           if (restoreResult.mediaFailures > 0) {
@@ -235,6 +247,7 @@ export function useBoardIO({ items, exportLayout, importLayout, toast, confirm, 
               )
         if (!ok) return
         try {
+          onBeforeReplace && onBeforeReplace()
           await importLayout(incoming)
           onAfterImport && onAfterImport()
         } catch (err) {
@@ -244,7 +257,7 @@ export function useBoardIO({ items, exportLayout, importLayout, toast, confirm, 
       }
       reader.readAsText(file)
     },
-    [items.length, importLayout, toast, confirm, onAfterImport],
+    [items.length, importLayout, toast, confirm, onAfterImport, onBeforeReplace],
   )
 
   return { handleExport, handleExportBackup, handleImport }

@@ -25,6 +25,14 @@ Its main trust boundaries:
   `electron-updater` check against this repository's GitHub Releases feed (to
   download new versions). It carries no user data, and it can be disabled from
   the tray (_Startup → Check for updates_), making the app fully network-silent.
+- **Folder cards.** The desktop app's only filesystem mutation is flipping the
+  OS _hidden_ attribute on folders the user explicitly pins (drag-drop or
+  picker, always behind a confirm) — pure metadata; contents, paths, and
+  timestamps are never touched, and there is no copy/move/rename/delete code
+  path. Hides are recorded in a manifest; unhide only ever operates on
+  manifest entries; directories only (opening a path refuses non-directories,
+  since `shell.openPath` on a file would execute it); system locations are
+  refused; and the uninstaller restores everything from the manifest.
 
 ## Supported versions
 

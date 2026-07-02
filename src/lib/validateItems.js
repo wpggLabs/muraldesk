@@ -8,7 +8,7 @@
 // module clamps every item into a safe shape and drops the ones that
 // can't be salvaged, so import can never white-screen the board.
 
-const KNOWN_TYPES = new Set(['image', 'video', 'note', 'link'])
+const KNOWN_TYPES = new Set(['image', 'video', 'note', 'link', 'folder'])
 
 // Generous but finite bounds. Coordinates can be negative (multi-monitor
 // virtual desktops put displays at negative origins) but not absurd.

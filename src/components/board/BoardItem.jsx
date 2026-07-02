@@ -4,6 +4,7 @@ import ImageCard from './ImageCard'
 import VideoCard from './VideoCard'
 import NoteCard from './NoteCard'
 import LinkCard from './LinkCard'
+import FolderCard from './FolderCard'
 
 // Selectors that should never start a drag (text editing, video controls,
 // link buttons, the floating mini-toolbar). Forwarded to react-draggable
@@ -169,6 +170,10 @@ function BoardItem({
         return <NoteCard item={item} onUpdate={onUpdate} hovered={showControls} />
       case 'link':
         return <LinkCard item={item} onUpdate={onUpdate} hovered={showControls} />
+      case 'folder':
+        // onRemove doubles as Eject: App's removal path un-hides the real
+        // folder before dropping the card, so remove === eject.
+        return <FolderCard item={item} hovered={showControls} onRemove={onRemove} />
       default:
         return null
     }
@@ -310,7 +315,9 @@ function BoardItem({
         <div
           data-muraldesk-interactive="true"
           onDoubleClick={(e) => {
-            if (item.type === 'note') return
+            // Notes edit on double-click; folders open in the file manager
+            // (handled inside FolderCard) — neither enters Focus mode.
+            if (item.type === 'note' || item.type === 'folder') return
             // Double-click anywhere on the card body enters Focus mode.
             // Skipped on .no-drag descendants (mini-toolbar, link chrome,
             // textarea, video controls) so double-clicking text to select
@@ -462,7 +469,7 @@ function BoardItem({
         </div>
       </Rnd>
       {guides}
-      {focused && item.type !== 'note' && (
+      {focused && item.type !== 'note' && item.type !== 'folder' && (
         <FocusOverlay isElectron={isElectron} onExit={onExitFocus} renderContent={renderContent} />
       )}
     </>

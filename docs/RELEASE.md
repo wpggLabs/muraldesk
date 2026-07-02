@@ -110,6 +110,23 @@ Document this clearly in any release notes — users should know what to expect.
 
 ---
 
+## Folder cards (hide-in-place)
+
+The desktop app can pin real folders to the mural by hiding their desktop
+icons (OS hidden attribute — folders never move). Operational notes:
+
+- Every hidden folder is recorded in `%APPDATA%\muraldesk\hidden-folders.txt`
+  (UTF-16LE, one absolute path per line).
+- The NSIS uninstaller (`build/installer.nsh`, `customUnInstall`) un-hides
+  everything from that manifest, so uninstalling always restores the desktop.
+- In-app recovery: tray → _Restore N hidden folders_. No-app recovery:
+  Explorer → View → Hidden items → un-hide manually.
+- Smoke test before a release: pin a folder (icon disappears), relaunch (card
+  persists, folder stays hidden), eject (icon returns), pin again and
+  uninstall (icon returns via the uninstaller).
+
+---
+
 ## Auto-update
 
 Installed desktop builds keep themselves up to date via `electron-updater`

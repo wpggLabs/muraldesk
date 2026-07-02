@@ -13,9 +13,20 @@
 //   navigating away from the app.
 // - Force the renderer into a sandboxed, contextIsolated browser context.
 
-const { app, BrowserWindow, ipcMain, screen, shell, Tray, Menu, nativeImage } = require('electron')
+const {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  screen,
+  shell,
+  Tray,
+  Menu,
+  nativeImage,
+} = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
+const { execFile } = require('node:child_process')
 
 const isDev = !app.isPackaged
 
@@ -260,6 +271,264 @@ function checkForUpdates() {
     console.warn('muraldesk: auto-updater unavailable.', err?.message || err)
   }
 }
+
+// ---- Folder cards: hide-in-place ---------------------------------------------
+//
+// muraldesk can "contain" real folders without ever moving them: dropping a
+// folder onto the board sets the OS hidden attribute (Windows `attrib +h`,
+// macOS `chflags hidden`) so its desktop icon disappears, and a folder card
+// pointing at the unchanged path appears on the mural. Ejecting reverses it.
+//
+// Safety contract (the reason this design was chosen over physically moving
+// folders):
+//   - The ONLY filesystem mutation the app ever performs is flipping the
+//     hidden attribute — pure metadata. Contents, paths, and timestamps are
+//     never touched; there is no copy, move, rename, or delete code path.
+//   - Every hide is recorded in a plain-text manifest (one absolute path per
+//     line, UTF-16LE so the NSIS uninstaller can read it losslessly). The
+//     uninstaller un-hides everything from the manifest, so uninstalling
+//     returns the desktop to its original state automatically.
+//   - Unhide only operates on paths present in the manifest — muraldesk will
+//     never un-hide something the user (or another tool) hid deliberately.
+//   - Hide refuses drive roots and well-known user/system directories, so a
+//     stray drop can never hide the Desktop itself, the user profile, etc.
+//   - Worst case (app force-deleted, uninstaller never ran): the folders are
+//     still at their exact original paths, merely marked hidden — a standard
+//     attribute anyone can clear from Explorer with no muraldesk involved.
+
+const HIDDEN_MANIFEST = path.join(app.getPath('userData'), 'hidden-folders.txt')
+
+// In-memory mirror of the manifest. Loaded once in app.whenReady; every
+// mutation writes through to disk immediately so a crash can't lose the
+// record of what we hid.
+let hiddenPaths = []
+
+// Case-insensitive normalize for comparisons on Windows (NTFS paths are
+// case-insensitive); byte-exact elsewhere.
+function normalizeFsPath(p) {
+  const n = path.normalize(p)
+  return process.platform === 'win32' ? n.toLowerCase() : n
+}
+
+function loadHiddenManifest() {
+  try {
+    const raw = fs.readFileSync(HIDDEN_MANIFEST, 'utf16le')
+    return raw
+      .replace(/^\uFEFF/, '')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+  } catch {
+    return []
+  }
+}
+
+function saveHiddenManifest(list) {
+  try {
+    fs.mkdirSync(path.dirname(HIDDEN_MANIFEST), { recursive: true })
+    if (list.length === 0) {
+      // No hidden folders → no manifest. Keeps the uninstaller fast and
+      // makes "nothing is hidden" externally verifiable.
+      fs.rmSync(HIDDEN_MANIFEST, { force: true })
+      return
+    }
+    // UTF-16LE with BOM: the one encoding Unicode NSIS FileRead decodes
+    // natively, so non-ASCII folder names survive the uninstall restore.
+    fs.writeFileSync(HIDDEN_MANIFEST, '\uFEFF' + list.join('\r\n') + '\r\n', 'utf16le')
+  } catch (err) {
+    console.warn('muraldesk: could not persist hidden-folders manifest.', err)
+  }
+}
+
+// Directories that must never be hidden no matter what gets dropped:
+// drive roots plus every special directory Electron knows about. All
+// comparisons use the normalized form.
+function isProtectedDirectory(p) {
+  const n = normalizeFsPath(p)
+  if (/^[a-z]:[\\/]?$/i.test(n) || n === '/') return true
+  const names = [
+    'home',
+    'desktop',
+    'documents',
+    'downloads',
+    'music',
+    'pictures',
+    'videos',
+    'appData',
+    'userData',
+    'temp',
+    'exe',
+  ]
+  for (const name of names) {
+    try {
+      if (normalizeFsPath(app.getPath(name)) === n) return true
+    } catch {
+      /* path type unsupported on this platform; ignore */
+    }
+  }
+  return false
+}
+
+// Flip the OS hidden attribute. Windows: attrib.exe (ships with the OS;
+// execFile with an args array — no shell, no injection surface). macOS:
+// chflags hidden/nohidden. Linux has no hidden attribute (dotfile-rename
+// would be a MOVE, which this feature promises never to do) → unsupported.
+function setHiddenAttribute(targetPath, hidden) {
+  return new Promise((resolve) => {
+    if (process.platform === 'win32') {
+      execFile('attrib', [hidden ? '+h' : '-h', targetPath], (err) => resolve(!err))
+    } else if (process.platform === 'darwin') {
+      execFile('chflags', [hidden ? 'hidden' : 'nohidden', targetPath], (err) => resolve(!err))
+    } else {
+      resolve(false)
+    }
+  })
+}
+
+function isHiddenByUs(p) {
+  const n = normalizeFsPath(p)
+  return hiddenPaths.some((h) => normalizeFsPath(h) === n)
+}
+
+// Un-hide every folder in the manifest. Used by the tray's "Restore all"
+// item and the renderer's emergency action; the uninstaller performs the
+// same restore independently via the manifest file.
+async function restoreAllHiddenFolders() {
+  const targets = [...hiddenPaths]
+  let restored = 0
+  for (const p of targets) {
+    const ok = await setHiddenAttribute(p, false)
+    if (ok || !fs.existsSync(p)) {
+      hiddenPaths = hiddenPaths.filter((h) => normalizeFsPath(h) !== normalizeFsPath(p))
+      restored += 1
+    }
+  }
+  saveHiddenManifest(hiddenPaths)
+  refreshTrayMenu()
+  return restored
+}
+
+// Rebuild the tray menu so its "Restore N hidden folders" count tracks
+// every hide/unhide. Safe no-op when the tray is absent.
+function refreshTrayMenu() {
+  if (typeof trayMenuRefresh === 'function') {
+    try {
+      trayMenuRefresh()
+    } catch {
+      /* tray gone; ignore */
+    }
+  }
+}
+
+// Shared validation for every folder IPC: a sane absolute path string.
+// Callers add their own existence / directory checks as needed.
+function isSanePathArg(p) {
+  return typeof p === 'string' && p.length > 0 && p.length < 4096 && path.isAbsolute(p)
+}
+
+// ---- IPC: folder cards -------------------------------------------------------
+
+// Metadata for rendering a folder card: existence, directory-ness, display
+// name, whether WE hid it, and the OS icon as a data URL (best-effort).
+ipcMain.handle('folder:info', async (_event, p) => {
+  if (!isSanePathArg(p)) return null
+  let exists = false
+  let isDirectory = false
+  try {
+    const st = fs.statSync(p)
+    exists = true
+    isDirectory = st.isDirectory()
+  } catch {
+    /* missing */
+  }
+  let icon = null
+  if (exists) {
+    try {
+      const img = await app.getFileIcon(p, { size: 'large' })
+      if (img && !img.isEmpty()) icon = img.toDataURL()
+    } catch {
+      /* icon is decorative; card falls back to a glyph */
+    }
+  }
+  return { exists, isDirectory, name: path.basename(p), hiddenByUs: isHiddenByUs(p), icon }
+})
+
+// Hide a folder (the "move into muraldesk" gesture). Directories only,
+// never protected/system paths, idempotent for paths we already hid.
+ipcMain.handle('folder:hide', async (_event, p) => {
+  if (!isSanePathArg(p)) return { ok: false, reason: 'invalid-path' }
+  let st
+  try {
+    st = fs.statSync(p)
+  } catch {
+    return { ok: false, reason: 'missing' }
+  }
+  if (!st.isDirectory()) return { ok: false, reason: 'not-a-directory' }
+  if (isProtectedDirectory(p)) return { ok: false, reason: 'protected' }
+  if (isHiddenByUs(p)) return { ok: true, already: true }
+  const ok = await setHiddenAttribute(p, true)
+  if (!ok) {
+    return {
+      ok: false,
+      reason: process.platform === 'linux' ? 'unsupported-platform' : 'attribute-failed',
+    }
+  }
+  hiddenPaths.push(p)
+  saveHiddenManifest(hiddenPaths)
+  refreshTrayMenu()
+  return { ok: true }
+})
+
+// Un-hide a folder (the "eject" gesture). Only acts on paths in OUR
+// manifest — never clears a hidden attribute someone else set. Ejecting a
+// path we never hid succeeds as a no-op so card removal always completes.
+ipcMain.handle('folder:unhide', async (_event, p) => {
+  if (!isSanePathArg(p)) return { ok: false, reason: 'invalid-path' }
+  if (!isHiddenByUs(p)) return { ok: true, notManaged: true }
+  const ok = await setHiddenAttribute(p, false)
+  // A missing folder can't be un-hidden but must still leave the manifest,
+  // otherwise a deleted project would pin a stale entry forever.
+  if (ok || !fs.existsSync(p)) {
+    hiddenPaths = hiddenPaths.filter((h) => normalizeFsPath(h) !== normalizeFsPath(p))
+    saveHiddenManifest(hiddenPaths)
+    refreshTrayMenu()
+    return { ok: true }
+  }
+  return { ok: false, reason: 'attribute-failed' }
+})
+
+ipcMain.handle('folder:unhide-all', async () => {
+  const restored = await restoreAllHiddenFolders()
+  return { ok: true, restored }
+})
+
+// Open a folder in the OS file manager. Directories ONLY, verified at call
+// time: shell.openPath on a file would execute it, so a board item that
+// stopped being a directory (or an imported card pointing at an .exe) is
+// refused outright.
+ipcMain.handle('folder:open', async (_event, p) => {
+  if (!isSanePathArg(p)) return { ok: false, reason: 'invalid-path' }
+  try {
+    if (!fs.statSync(p).isDirectory()) return { ok: false, reason: 'not-a-directory' }
+  } catch {
+    return { ok: false, reason: 'missing' }
+  }
+  const err = await shell.openPath(p)
+  return err ? { ok: false, reason: 'open-failed' } : { ok: true }
+})
+
+// Native directory picker — the discoverable alternative to drag-and-drop
+// (and the reliable one in click-through overlay mode).
+ipcMain.handle('folder:pick', async (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender)
+  if (!win || win.isDestroyed()) return null
+  const result = await dialog.showOpenDialog(win, {
+    title: 'Pin a folder to muraldesk',
+    properties: ['openDirectory'],
+  })
+  if (result.canceled || !result.filePaths || result.filePaths.length === 0) return null
+  return result.filePaths[0]
+})
 
 // ---- Window state persistence ----------------------------------------------
 //
@@ -1000,6 +1269,28 @@ function buildTrayMenu() {
     },
     { type: 'separator' },
     {
+      // Emergency lever for the folder-cards feature: un-hides every
+      // folder muraldesk has hidden, regardless of board state. Enabled
+      // only when something is actually hidden; the label carries the
+      // count so users can see at a glance that nothing is hidden.
+      label:
+        hiddenPaths.length > 0
+          ? `Restore ${hiddenPaths.length} hidden folder${hiddenPaths.length === 1 ? '' : 's'}`
+          : 'Restore hidden folders (none)',
+      enabled: hiddenPaths.length > 0,
+      click: async () => {
+        await restoreAllHiddenFolders()
+        if (typeof trayMenuRefresh === 'function') {
+          try {
+            trayMenuRefresh()
+          } catch {
+            /* tray gone; ignore */
+          }
+        }
+      },
+    },
+    { type: 'separator' },
+    {
       label: 'Quit muraldesk',
       click: () => {
         // Mark the quit as user-initiated so the close interceptor
@@ -1103,6 +1394,10 @@ app.whenReady().then(() => {
   // call is a no-op on platforms / build modes where it's unsupported.
   startupSettings = loadStartupSettings()
   applyLoginItemSettings(startupSettings.launchOnStartup)
+
+  // Folder cards: load the record of folders we've hidden so unhide /
+  // eject / restore-all operate on the truth from previous sessions.
+  hiddenPaths = loadHiddenManifest()
 
   // Pre-emptively set the start-hidden guard before any window /
   // tray creation, so the macOS `activate` event — which can fire
