@@ -1430,9 +1430,13 @@ app.whenReady().then(() => {
     console.warn('muraldesk: could not create system tray.', err)
     tray = null
   }
-  // One update check per launch (packaged builds, user-toggleable —
-  // see checkForUpdates). Never blocks startup.
-  checkForUpdates()
+  // One update check per launch (packaged builds, user-toggleable — see
+  // checkForUpdates). Deferred well past first paint: the check lazily
+  // require()s the sizable electron-updater module and then does network
+  // I/O, and doing either during the launch tick measurably slows the
+  // window appearing. 4s after ready keeps startup snappy while still
+  // catching updates early in the session.
+  setTimeout(() => checkForUpdates(), 4000)
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
       createWindow()

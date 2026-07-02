@@ -434,6 +434,16 @@ export default function App() {
     if (!isElectron) return undefined
     const bridge = window.muraldesk
     let depth = 0
+    const DRAG_TOKEN = 'drag-drop'
+    // Force click-through OFF for the whole drag via the same mechanism
+    // modals use (single source of truth in useElectronClickThrough) —
+    // an OS/OLE drop never reaches a window that's ignoring mouse events,
+    // and calling setIgnoreMouseEvents directly here would desync the
+    // hook's internal state. clearForce() is idempotent.
+    const setForce = (active) =>
+      window.dispatchEvent(
+        new CustomEvent('muraldesk:force-interactive', { detail: { active, token: DRAG_TOKEN } }),
+      )
     const hasFiles = (e) =>
       !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')
     const onDragEnter = (e) => {
@@ -441,40 +451,62 @@ export default function App() {
       e.preventDefault()
       depth += 1
       setDropActive(true)
-      bridge?.setIgnoreMouseEvents?.(false)
+      setForce(true)
     }
     const onDragOver = (e) => {
       if (hasFiles(e)) e.preventDefault()
     }
+    const endDrag = () => {
+      depth = 0
+      setDropActive(false)
+      setForce(false)
+    }
     const onDragLeave = (e) => {
       if (!hasFiles(e)) return
       depth = Math.max(0, depth - 1)
-      if (depth === 0) setDropActive(false)
+      if (depth === 0) endDrag()
     }
     const onDrop = async (e) => {
       if (!hasFiles(e)) return
       e.preventDefault()
-      depth = 0
       setDropActive(false)
+      depth = 0
       const files = Array.from(e.dataTransfer.files)
-      // Stagger multiple drops so cards don't stack perfectly.
-      let offset = 0
-      for (const file of files) {
-        const p = bridge?.getPathForFile?.(file)
-        const pos = { x: e.clientX + offset, y: e.clientY + offset }
-        const info = p ? await bridge.folderInfo(p) : null
-        if (info?.isDirectory) {
-          // Sequential awaits so each folder's confirm dialog opens after
-          // the previous one settles (the confirm provider is single-dialog).
-          await pinFolder(p, pos)
-        } else if (file.type && file.type.startsWith('image/')) {
-          addMediaItem('image', file, { width: 300, height: 220, ...pos })
-        } else if (file.type && file.type.startsWith('video/')) {
-          addMediaItem('video', file, { width: 360, height: 240, loop: true, muted: true, ...pos })
-        } else {
-          toast(`"${file.name}" skipped — drop folders, images, or videos.`, { variant: 'warn' })
+      // Capture drop coords now — `e` is reused/nulled after the handler
+      // returns, and the loop below awaits confirm dialogs.
+      const dropX = e.clientX
+      const dropY = e.clientY
+      try {
+        // Stagger multiple drops so cards don't stack perfectly.
+        let offset = 0
+        for (const file of files) {
+          const p = bridge?.getPathForFile?.(file)
+          const pos = { x: dropX + offset, y: dropY + offset }
+          const info = p ? await bridge.folderInfo(p) : null
+          if (info?.isDirectory) {
+            // Sequential awaits so each folder's confirm dialog opens after
+            // the previous one settles (the confirm provider is single-dialog).
+            await pinFolder(p, pos)
+          } else if (file.type && file.type.startsWith('image/')) {
+            addMediaItem('image', file, { width: 300, height: 220, ...pos })
+          } else if (file.type && file.type.startsWith('video/')) {
+            addMediaItem('video', file, {
+              width: 360,
+              height: 240,
+              loop: true,
+              muted: true,
+              ...pos,
+            })
+          } else {
+            toast(`"${file.name}" skipped — drop folders, images, or videos.`, { variant: 'warn' })
+          }
+          offset += 28
         }
-        offset += 28
+      } finally {
+        // Release the drag force-interactive only after all drops (and
+        // their confirm dialogs) have settled. Each open dialog also holds
+        // its own force token, so click-through stays off throughout.
+        setForce(false)
       }
     }
     window.addEventListener('dragenter', onDragEnter)
@@ -486,6 +518,7 @@ export default function App() {
       window.removeEventListener('dragover', onDragOver)
       window.removeEventListener('dragleave', onDragLeave)
       window.removeEventListener('drop', onDrop)
+      setForce(false)
     }
   }, [isElectron, pinFolder, addMediaItem, toast])
 

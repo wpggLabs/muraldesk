@@ -109,6 +109,34 @@ export function ToastProvider({ children }) {
     return () => document.removeEventListener('keydown', onKey, true)
   }, [dialog, settle])
 
+  // In the Electron transparent overlay the window is click-through over
+  // empty areas. A confirm dialog rendered over empty canvas would be
+  // dead to the mouse (its buttons unclickable) unless we tell the
+  // click-through hook to keep the window interactive while it's open.
+  // We fire the same `muraldesk:force-interactive` event NoteCard uses —
+  // this flips click-through OFF immediately, without waiting for a
+  // mousemove (critical after a drag-drop, where the cursor is often
+  // stationary over the freshly-opened dialog). The interactive markers
+  // on the dialog DOM below are the belt to this suspenders.
+  useEffect(() => {
+    if (!dialog) return undefined
+    if (typeof window === 'undefined') return undefined
+    const token = 'confirm-dialog'
+    window.dispatchEvent(
+      new CustomEvent('muraldesk:force-interactive', { detail: { active: true, token } }),
+    )
+    try {
+      window.muraldesk?.setIgnoreMouseEvents?.(false)
+    } catch {
+      /* ignore bridge failures */
+    }
+    return () => {
+      window.dispatchEvent(
+        new CustomEvent('muraldesk:force-interactive', { detail: { active: false, token } }),
+      )
+    }
+  }, [dialog])
+
   const api = useMemo(() => ({ toast, confirm }), [toast, confirm])
 
   return (
@@ -136,6 +164,9 @@ export function ToastProvider({ children }) {
           <div
             key={t.id}
             role={t.variant === 'error' ? 'alert' : 'status'}
+            // Marked interactive so the dismiss × is clickable in the
+            // Electron click-through overlay when the cursor is over it.
+            data-muraldesk-interactive="true"
             style={{
               pointerEvents: 'auto',
               display: 'flex',
@@ -175,6 +206,11 @@ export function ToastProvider({ children }) {
       {dialog && (
         <div
           role="presentation"
+          // Interactive marker so the click-through hit-test keeps the
+          // whole modal (backdrop + dialog) clickable in the Electron
+          // overlay — clicking the backdrop cancels, clicking the dialog
+          // uses its buttons.
+          data-muraldesk-interactive="true"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) settle(false)
           }}
