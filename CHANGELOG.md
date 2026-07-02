@@ -5,6 +5,36 @@ All notable changes to muraldesk are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1]
+
+### Fixed
+
+- **Duplicate app instances.** Added a single-instance lock — launching muraldesk
+  while it's already running (including hidden in the tray) now surfaces the
+  existing window instead of starting another process.
+- **Pin-folder dialog was unclickable** in the transparent overlay; the confirm
+  dialog now stays interactive (it was click-through, so its buttons were dead).
+- **Slower cold start** — the update check is deferred until after the window is
+  interactive, so the app opens promptly.
+- **App identity** — pinned `executableName` and set the Windows AppUserModelID so
+  the taskbar/notifications read consistently as “muraldesk”. (If you installed the
+  original **MuralDesk** build, uninstall it once and reinstall — the name change
+  had left a stale second install.)
+
+### Added
+
+- **Pin folders without hiding.** The Pin dialog now has a “Hide its desktop icon”
+  checkbox (on by default). Uncheck it to pin a folder as a visible pointer card —
+  ejecting then just removes the card, with nothing to un-hide.
+- One-time notification the first time you close to the tray, so the app never
+  feels like it vanished.
+
+### Changed
+
+- Folder cards now show a clean, brand-consistent **folder icon** instead of the
+  generic OS “storage” icon.
+- New GitHub hero image.
+
 ## [1.1.0]
 
 ### Added

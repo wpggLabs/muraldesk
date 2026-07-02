@@ -44,9 +44,9 @@ export default [
     },
   },
 
-  // Electron main + preload (CommonJS, Node globals)
+  // Electron main + preload and Node build scripts (CommonJS, Node globals)
   {
-    files: ['electron/**/*.cjs'],
+    files: ['electron/**/*.cjs', 'scripts/**/*.cjs'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'commonjs',

@@ -208,7 +208,10 @@ export default function App() {
   // forget: main treats unmanaged/missing paths as success, and the tray's
   // "Restore hidden folders" remains the catch-all.
   const unhideFolderItem = useCallback((it) => {
-    if (it?.type === 'folder' && typeof it.path === 'string') {
+    // Only folders we actually hid (item.hidden !== false) need un-hiding.
+    // Pointer-mode folder cards (pinned with "hide" unchecked) never
+    // touched the filesystem, so there's nothing to undo.
+    if (it?.type === 'folder' && it.hidden !== false && typeof it.path === 'string') {
       window.muraldesk?.folderUnhide?.(it.path)?.catch?.(() => {})
     }
   }, [])
@@ -370,44 +373,61 @@ export default function App() {
         toast(`"${info.name}" is already pinned.`, { variant: 'warn' })
         return
       }
-      const ok = await confirm(
-        `Pin "${info.name}" to muraldesk?\n\nThe folder stays exactly where it is — only its desktop icon is hidden while it lives here. Eject the card anytime (or uninstall muraldesk) and the icon comes right back.`,
-        { title: 'Pin folder', confirmLabel: 'Pin folder' },
+      // The checkbox lets the user pin without hiding — some folders they
+      // want to keep visible on the desktop too. Default is to hide
+      // (the container behavior). Un-hiding later is instant regardless
+      // of folder size (a single attribute flip, contents untouched).
+      const ans = await confirm(
+        `Pin "${info.name}" to muraldesk?\n\nThe folder never moves — it stays exactly where it is. If you hide its desktop icon, ejecting the card (or uninstalling muraldesk) brings it right back, instantly.`,
+        {
+          title: 'Pin folder',
+          confirmLabel: 'Pin folder',
+          checkbox: { label: 'Hide its desktop icon while pinned', default: true },
+        },
       )
-      if (!ok) return
-      const res = await bridge.folderHide(folderPath)
-      if (!res?.ok) {
-        if (res?.reason === 'protected') {
+      if (!ans.confirmed) return
+      const wantHide = ans.checked
+
+      let hidden = false
+      if (wantHide) {
+        const res = await bridge.folderHide(folderPath)
+        if (res?.ok) {
+          hidden = true
+        } else if (res?.reason === 'protected') {
           toast(
-            "That folder can't be pinned — it's a system location (Desktop, user profile, drive root, …).",
-            {
-              variant: 'error',
-            },
+            "That folder can't be hidden — it's a system location (Desktop, user profile, drive root, …). Pin it without hiding, or choose a different folder.",
+            { variant: 'error' },
           )
           return
+        } else {
+          // Unsupported platform / attribute failure: still useful as a
+          // plain shortcut card, just without the icon-hiding.
+          toast('Could not hide the folder icon — pinned as a visible shortcut instead.', {
+            variant: 'warn',
+          })
         }
-        // Unsupported platform / attribute failure: still useful as a
-        // plain shortcut card, just without the icon-hiding.
-        toast('Could not hide the folder icon — pinned as a shortcut instead.', {
-          variant: 'warn',
-        })
       }
+
       const w = 180
       const h = 150
       addItem('folder', {
         path: folderPath,
         label: info.name,
+        // Records whether WE hid it, so eject/clear/import only un-hide
+        // folders that were actually hidden.
+        hidden,
         width: w,
         height: h,
         ...(pos && Number.isFinite(pos.x)
           ? { x: Math.max(20, Math.round(pos.x)), y: Math.max(20, Math.round(pos.y)) }
           : spawnPosFor(w, h, { center: true })),
       })
-      if (res?.ok) {
-        toast(`"${info.name}" pinned — its desktop icon is hidden until you eject it.`, {
-          variant: 'success',
-        })
-      }
+      toast(
+        hidden
+          ? `"${info.name}" pinned — its desktop icon is hidden until you eject it.`
+          : `"${info.name}" pinned (its desktop icon stays visible).`,
+        { variant: 'success' },
+      )
     },
     [addItem, spawnPosFor, toast, confirm],
   )

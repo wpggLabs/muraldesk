@@ -47,6 +47,9 @@ export default function FolderCard({ item, hovered, onRemove }) {
 
   const missing = info ? !info.exists || !info.isDirectory : false
   const name = item.label || (info && info.name) || 'Folder'
+  // `item.hidden === false` = pinned as a pointer (desktop icon left
+  // visible); anything else means we hid it and eject restores the icon.
+  const wasHidden = item.hidden !== false
 
   async function handleOpen() {
     if (!bridge?.folderOpen) return
@@ -67,15 +70,18 @@ export default function FolderCard({ item, hovered, onRemove }) {
   }
 
   async function handleEject() {
-    const ok = await confirm(
-      missing
-        ? `Remove the card for "${name}"? (The folder itself is already gone from its original location.)`
-        : `Eject "${name}"? The folder reappears on your desktop at its original location.`,
-      { title: 'Eject folder', confirmLabel: 'Eject' },
-    )
+    const message = missing
+      ? `Remove the card for "${name}"? (The folder itself is already gone from its original location.)`
+      : wasHidden
+        ? `Eject "${name}"? Its desktop icon reappears at the original location — instantly, no matter how large the folder is.`
+        : `Remove the card for "${name}"? The folder stays exactly where it is (its desktop icon was never hidden).`
+    const ok = await confirm(message, {
+      title: wasHidden && !missing ? 'Eject folder' : 'Remove card',
+      confirmLabel: wasHidden && !missing ? 'Eject' : 'Remove',
+    })
     if (!ok) return
-    // App's removal path un-hides folder items before removing the card,
-    // so a single onRemove is the complete eject.
+    // App's removal path un-hides folder items that were hidden before
+    // removing the card, so a single onRemove is the complete eject.
     onRemove && onRemove(item.id)
   }
 
@@ -96,24 +102,10 @@ export default function FolderCard({ item, hovered, onRemove }) {
         userSelect: 'none',
       }}
     >
-      {/* OS folder icon when available; glyph fallback otherwise. */}
-      {info?.icon ? (
-        <img
-          src={info.icon}
-          alt=""
-          draggable={false}
-          style={{
-            width: 44,
-            height: 44,
-            objectFit: 'contain',
-            filter: missing ? 'grayscale(1) opacity(0.5)' : 'none',
-          }}
-        />
-      ) : (
-        <span aria-hidden style={{ fontSize: 38, lineHeight: 1, opacity: missing ? 0.4 : 1 }}>
-          📁
-        </span>
-      )}
+      {/* A clean, brand-consistent folder glyph — a real folder shape
+          rather than the OS's generic "storage" icon. Dims when the
+          folder is missing. */}
+      <FolderGlyph missing={missing} />
 
       <div
         style={{
@@ -162,12 +154,47 @@ export default function FolderCard({ item, hovered, onRemove }) {
         )}
         <ActionBtn
           onClick={handleEject}
-          title="Un-hide the folder on your desktop and remove this card"
+          title={
+            wasHidden
+              ? 'Un-hide the folder on your desktop and remove this card'
+              : 'Remove this card (the folder stays where it is)'
+          }
         >
-          Eject
+          {wasHidden && !missing ? 'Eject' : 'Remove'}
         </ActionBtn>
       </div>
     </div>
+  )
+}
+
+// Classic folder shape in the app's accent color — reads unmistakably
+// as "a folder" (unlike the OS generic file-type icon, which can look
+// like a drive/storage tile). Two-tone: a darker back tab + a lighter
+// front flap, both driven by the live --accent token so it follows the
+// user's chosen accent. Greyed + dimmed when the folder is missing.
+function FolderGlyph({ missing }) {
+  const back = missing ? 'var(--text-dim)' : 'rgb(var(--accent-rgb))'
+  const front = missing ? 'var(--text-muted)' : 'var(--accent-hover)'
+  return (
+    <svg
+      width="52"
+      height="52"
+      viewBox="0 0 48 48"
+      fill="none"
+      aria-hidden="true"
+      style={{ opacity: missing ? 0.6 : 1, flexShrink: 0 }}
+    >
+      {/* Back panel + tab */}
+      <path
+        d="M5 13a3 3 0 0 1 3-3h9.2a3 3 0 0 1 2.1.9l2.4 2.4a3 3 0 0 0 2.1.9H40a3 3 0 0 1 3 3v18a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V13z"
+        fill={back}
+      />
+      {/* Front flap, slightly offset for depth */}
+      <path
+        d="M5 20.5a3 3 0 0 1 3-3h32a3 3 0 0 1 3 3V36a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V20.5z"
+        fill={front}
+      />
+    </svg>
   )
 }
 

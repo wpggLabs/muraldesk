@@ -7,7 +7,7 @@
 }
 
 /*
-  Vastago Grotesk — MuralDesk's brand typeface. Loaded locally from
+  Vastago Grotesk — muraldesk's brand typeface. Loaded locally from
   public/fonts/ so the same files serve both the web/PWA build (via
   Vite's static asset pipeline → /fonts/...) and the Electron build
   (which loads the same dist/ over file://). No external font CDN —

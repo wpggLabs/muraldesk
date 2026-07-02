@@ -2,12 +2,13 @@ import { describe, it, expect } from 'vitest'
 import { normalizeItem, normalizeItems } from '../validateItems'
 
 describe('normalizeItem', () => {
-  it('accepts folder items and preserves their path', () => {
+  it('accepts folder items and preserves their path + hidden flag', () => {
     const n = normalizeItem({
       id: 'f1',
       type: 'folder',
       path: 'C:\\Users\\me\\Desktop\\project',
       label: 'project',
+      hidden: false,
       x: 10,
       y: 10,
       width: 180,
@@ -16,6 +17,9 @@ describe('normalizeItem', () => {
     expect(n).not.toBeNull()
     expect(n.type).toBe('folder')
     expect(n.path).toBe('C:\\Users\\me\\Desktop\\project')
+    // The pointer-mode marker must survive normalization so an imported
+    // folder card is never mistakenly treated as hidden.
+    expect(n.hidden).toBe(false)
   })
 
   it('drops items with no id or unknown type', () => {

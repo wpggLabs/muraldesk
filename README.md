@@ -117,7 +117,8 @@ Windows scrambles desktop icons whenever monitors change — muraldesk doesn't. 
 
 - **Drag a folder from Explorer onto muraldesk** (or use the **📂 Folder** pill) → its desktop icon disappears and a folder card appears on the mural.
 - **The folder never moves.** muraldesk only sets the OS _hidden_ attribute — the folder stays at its exact original path, fully usable from Explorer, your editor, git, and terminals. No copy, no move, no rename, ever.
-- **Double-click the card** to open the folder in Explorer. **Eject** (or delete the card) and the desktop icon comes right back.
+- **Or pin without hiding.** Uncheck _"Hide its desktop icon"_ in the Pin dialog to keep the folder visible on the desktop too — the card is then a pure pointer, and removing it leaves the folder completely untouched.
+- **Double-click the card** to open the folder in Explorer. **Eject** (or delete the card) and the desktop icon comes right back — **instantly, regardless of folder size** (it's a single attribute flip; contents are never touched).
 - **Positions survive everything** — refresh, reboot, monitor connects/disconnects, resolution changes — because muraldesk owns its own layout. Move the muraldesk window to another screen and the folders travel with it.
 - **Uninstall-safe by design:** every hidden folder is recorded in a manifest, the uninstaller un-hides them all automatically, the tray has a one-click _Restore hidden folders_, and even in the worst case the folders are just standard hidden folders anyone can un-hide from Explorer — no muraldesk required.
 - **Guard rails:** directories only (never files), system locations (Desktop itself, user profile, drive roots) are refused, and clearing or replacing the board always un-hides the affected folders first.

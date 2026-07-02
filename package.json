@@ -52,6 +52,7 @@
   "build": {
     "appId": "com.muraldesk.app",
     "productName": "muraldesk",
+    "executableName": "muraldesk",
     "copyright": "Copyright © 2026 muraldesk",
     "files": [
       "dist/**/*",

@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="MuralDesk">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="muraldesk">
   <!--
-    Maskable variant of the MuralDesk app icon (PWA adaptive).
+    Maskable variant of the muraldesk app icon (PWA adaptive).
     The OS may clip this into a circle / squircle / rounded
     rectangle, so the bg fills edge-to-edge and the mural
     sits inside the inner ~80% safe zone (W3C maskable spec:

@@ -18,6 +18,7 @@ const {
   BrowserWindow,
   dialog,
   ipcMain,
+  Notification,
   screen,
   shell,
   Tray,
@@ -29,6 +30,29 @@ const fs = require('node:fs')
 const { execFile } = require('node:child_process')
 
 const isDev = !app.isPackaged
+
+// ---- Single instance -------------------------------------------------------
+//
+// muraldesk hides to the tray on close and keeps running. Without a
+// single-instance lock, launching the shortcut again would start a SECOND
+// process instead of surfacing the hidden window — the "why are there
+// several muraldesks running?" bug. We take the lock immediately; if we
+// don't get it, another instance already owns the app, so we quit and let
+// that instance surface itself via the `second-instance` event (wired in
+// app.whenReady). requestSingleInstanceLock is keyed on appId, so it also
+// coalesces launches of shortcuts created by different installs.
+const gotSingleInstanceLock = app.requestSingleInstanceLock()
+if (!gotSingleInstanceLock) {
+  app.quit()
+}
+
+// Windows taskbar identity: without an explicit AppUserModelID, Electron
+// dev/packaged windows can group oddly and notifications may show the
+// wrong name. Pin it to the appId so the taskbar, Alt-Tab, and native
+// notifications all read as one consistent "muraldesk".
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.muraldesk.app')
+}
 
 // ---- System tray state -----------------------------------------------------
 //
@@ -104,6 +128,11 @@ const DEFAULT_STARTUP = Object.freeze({
   // zero network requests on the user's behalf — anyone who wants a
   // fully-quiet build can switch it off and the preference persists.
   autoUpdate: true,
+  // One-time hint: whether we've already told the user (via an OS
+  // notification) that closing hides to the tray rather than quitting.
+  // Windows tucks new tray icons into the overflow, so without this the
+  // app can feel like it vanished. Persisted so it fires only once ever.
+  trayHintShown: false,
 })
 
 let startupSettings = { ...DEFAULT_STARTUP }
@@ -136,6 +165,10 @@ function loadStartupSettings() {
           : DEFAULT_STARTUP.startInDesktopMode,
       autoUpdate:
         typeof parsed.autoUpdate === 'boolean' ? parsed.autoUpdate : DEFAULT_STARTUP.autoUpdate,
+      trayHintShown:
+        typeof parsed.trayHintShown === 'boolean'
+          ? parsed.trayHintShown
+          : DEFAULT_STARTUP.trayHintShown,
     }
   } catch {
     return { ...DEFAULT_STARTUP }
@@ -408,6 +441,28 @@ async function restoreAllHiddenFolders() {
   return restored
 }
 
+// The first time the user closes to the tray, tell them the app is still
+// running there — Windows hides new tray icons in the overflow, so this
+// prevents the "it vanished, let me relaunch" confusion (which, before
+// the single-instance lock, spawned duplicates). Fires once ever,
+// persisted via trayHintShown. Best-effort: notifications may be disabled
+// at the OS level, which is fine.
+function notifyHiddenToTrayOnce() {
+  if (startupSettings.trayHintShown) return
+  startupSettings = { ...startupSettings, trayHintShown: true }
+  saveStartupSettings(startupSettings)
+  try {
+    if (Notification.isSupported()) {
+      new Notification({
+        title: 'muraldesk is still running',
+        body: 'Closing tucks it into the system tray. Click the tray icon to bring it back, or use the tray’s “Quit muraldesk” to exit.',
+      }).show()
+    }
+  } catch {
+    /* notifications unavailable; the hint is non-essential */
+  }
+}
+
 // Rebuild the tray menu so its "Restore N hidden folders" count tracks
 // every hide/unhide. Safe no-op when the tray is absent.
 function refreshTrayMenu() {
@@ -430,7 +485,7 @@ function isSanePathArg(p) {
 
 // Metadata for rendering a folder card: existence, directory-ness, display
 // name, whether WE hid it, and the OS icon as a data URL (best-effort).
-ipcMain.handle('folder:info', async (_event, p) => {
+ipcMain.handle('folder:info', (_event, p) => {
   if (!isSanePathArg(p)) return null
   let exists = false
   let isDirectory = false
@@ -441,16 +496,10 @@ ipcMain.handle('folder:info', async (_event, p) => {
   } catch {
     /* missing */
   }
-  let icon = null
-  if (exists) {
-    try {
-      const img = await app.getFileIcon(p, { size: 'large' })
-      if (img && !img.isEmpty()) icon = img.toDataURL()
-    } catch {
-      /* icon is decorative; card falls back to a glyph */
-    }
-  }
-  return { exists, isDirectory, name: path.basename(p), hiddenByUs: isHiddenByUs(p), icon }
+  // The card draws its own folder glyph, so we no longer fetch the OS
+  // file icon here — it added an async round-trip per card on every mount
+  // and the OS icon read as a generic "storage" tile anyway.
+  return { exists, isDirectory, name: path.basename(p), hiddenByUs: isHiddenByUs(p) }
 })
 
 // Hide a folder (the "move into muraldesk" gesture). Directories only,
@@ -766,6 +815,7 @@ function createWindow() {
     if (tray && !isQuitting && !win.isDestroyed()) {
       e.preventDefault()
       win.hide()
+      notifyHiddenToTrayOnce()
     }
   })
 
@@ -1385,7 +1435,19 @@ function onDisplayLayoutChanged() {
   reapplyOverlayBounds(mainWindow)
 }
 
+// A second launch (while we're the primary instance) fires this in the
+// existing process. Surface our window — including un-hiding it from the
+// tray — instead of letting a duplicate start. showMainWindow re-creates
+// the window if it was destroyed, so this is safe in every state.
+app.on('second-instance', () => {
+  showMainWindow()
+})
+
 app.whenReady().then(() => {
+  // If another instance already holds the lock we're on our way out
+  // (app.quit() above) — don't create a window in this doomed process.
+  if (!gotSingleInstanceLock) return
+
   // Load startup settings BEFORE createWindow so its ready-to-show
   // hook can act on startInDesktopMode / startMinimized. Also sync
   // the OS-level login-item state to match our persisted preference

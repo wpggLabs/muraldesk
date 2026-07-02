@@ -46,12 +46,25 @@ export function ToastProvider({ children }) {
     [dismiss],
   )
 
-  // Promise-based confirm. Resolves true on confirm, false on cancel /
-  // backdrop / Esc. Only one dialog is shown at a time; a second call
-  // while one is open resolves the newer promise false immediately to
-  // avoid stacking.
+  // Tracks whether the current dialog carries a checkbox and its live
+  // checked value, so settle() can shape the resolved value without
+  // depending on render state.
+  const hasCheckboxRef = useRef(false)
+  const checkedRef = useRef(false)
+
+  // Promise-based confirm. Without a checkbox it resolves a boolean
+  // (true = confirmed). With `opts.checkbox = { label, default }` it
+  // resolves `{ confirmed, checked }` so a single dialog can capture a
+  // yes/no plus one option (e.g. "Pin folder" + "hide its desktop icon").
+  // Only one dialog shows at a time; a second call while one is open
+  // resolves negatively right away to avoid stacking.
   const confirm = useCallback((message, opts = {}) => {
-    if (resolverRef.current) return Promise.resolve(false)
+    const cb = opts.checkbox
+    if (resolverRef.current) {
+      return Promise.resolve(cb ? { confirmed: false, checked: !!cb.default } : false)
+    }
+    hasCheckboxRef.current = !!cb
+    checkedRef.current = cb ? !!cb.default : false
     return new Promise((resolve) => {
       resolverRef.current = resolve
       setDialog({
@@ -60,15 +73,20 @@ export function ToastProvider({ children }) {
         confirmLabel: opts.confirmLabel || 'Confirm',
         cancelLabel: opts.cancelLabel || 'Cancel',
         danger: !!opts.danger,
+        checkboxLabel: cb ? cb.label : null,
+        checked: cb ? !!cb.default : false,
       })
     })
   }, [])
 
-  const settle = useCallback((value) => {
+  const settle = useCallback((confirmed) => {
     const resolve = resolverRef.current
     resolverRef.current = null
+    const hasCb = hasCheckboxRef.current
+    const checked = checkedRef.current
+    hasCheckboxRef.current = false
     setDialog(null)
-    if (resolve) resolve(value)
+    if (resolve) resolve(hasCb ? { confirmed, checked } : confirmed)
   }, [])
 
   // While the confirm dialog is open: Esc cancels, and Tab is trapped
@@ -249,11 +267,35 @@ export function ToastProvider({ children }) {
                 lineHeight: 1.5,
                 color: 'var(--text-muted)',
                 whiteSpace: 'pre-wrap',
-                marginBottom: 18,
+                marginBottom: dialog.checkboxLabel ? 12 : 18,
               }}
             >
               {dialog.message}
             </div>
+            {dialog.checkboxLabel && (
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  marginBottom: 18,
+                  fontSize: 13,
+                  color: 'var(--text)',
+                  cursor: 'pointer',
+                  userSelect: 'none',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  defaultChecked={dialog.checked}
+                  onChange={(e) => {
+                    checkedRef.current = e.target.checked
+                  }}
+                  style={{ width: 15, height: 15, accentColor: 'var(--accent)', cursor: 'pointer' }}
+                />
+                {dialog.checkboxLabel}
+              </label>
+            )}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button
                 onClick={() => settle(false)}
