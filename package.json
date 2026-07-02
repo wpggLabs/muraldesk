@@ -91,27 +91,26 @@
         {
           "target": "dmg",
           "arch": [
-            "x64",
-            "arm64"
+            "universal"
           ]
         },
         {
           "target": "zip",
           "arch": [
-            "x64",
-            "arm64"
+            "universal"
           ]
         }
       ],
       "artifactName": "muraldesk-${version}-${arch}.${ext}"
     },
     "dmg": {
-      "title": "muraldesk ${version}"
+      "title": "muraldesk-${version}"
     },
     "linux": {
       "icon": "build/icon.png",
       "category": "Utility",
       "synopsis": "Local-first visual mural layer for your desktop",
+      "maintainer": "wpggLabs <33510274+wpggLabs@users.noreply.github.com>",
       "target": [
         "AppImage",
         "deb"

@@ -62,7 +62,7 @@ The hosted web app is the full board experience (images, videos, notes, links, s
 | OS          | Download                                                              | First-launch note                                      |
 | ----------- | --------------------------------------------------------------------- | ------------------------------------------------------ |
 | **Windows** | `muraldesk-Setup-<version>.exe`                                       | Unsigned → SmartScreen: **More info → Run anyway**     |
-| **macOS**   | `muraldesk-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel) | Unsigned → right-click the app → **Open** (Gatekeeper) |
+| **macOS**   | `muraldesk-<version>-universal.dmg` (Intel + Apple Silicon)           | Unsigned → right-click the app → **Open** (Gatekeeper) |
 | **Linux**   | `muraldesk-<version>-x86_64.AppImage` (`chmod +x`, run) or the `.deb` | AppImage needs a FUSE runtime on some distros          |
 
 The desktop app **keeps itself up to date** (Windows & Linux/AppImage): it checks GitHub Releases on launch, downloads new versions in the background, and installs on quit. This is the only network request muraldesk makes on its own — turn it off any time via the tray's _Startup → Check for updates_ toggle. _(macOS auto-update needs code signing, which is out of scope while unsigned — grab new macOS builds from Releases.)_
@@ -226,7 +226,7 @@ built on its own machine (that's what the release CI matrix does):
 | OS      | Command                       | Output in `release/`                                                  |
 | ------- | ----------------------------- | --------------------------------------------------------------------- |
 | Windows | `npm run build:desktop:win`   | `muraldesk-Setup-<version>.exe` (+ `.blockmap`, `latest.yml`)         |
-| macOS   | `npm run build:desktop:mac`   | `muraldesk-<version>-{arm64,x64}.dmg` + `.zip` (+ `latest-mac.yml`)   |
+| macOS   | `npm run build:desktop:mac`   | `muraldesk-<version>-universal.dmg` + `.zip` (+ `latest-mac.yml`)     |
 | Linux   | `npm run build:desktop:linux` | `muraldesk-<version>-x86_64.AppImage` + `.deb` (+ `latest-linux.yml`) |
 
 For a folder build with no installer (quick smoke test):

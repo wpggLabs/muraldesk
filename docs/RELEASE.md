@@ -71,7 +71,7 @@ matrix). Explicit per-platform scripts:
 | OS      | Command               | Output in `release/`                                                |
 | ------- | --------------------- | ------------------------------------------------------------------- |
 | Windows | `build:desktop:win`   | `muraldesk-Setup-<version>.exe` · `.blockmap` · `latest.yml`        |
-| macOS   | `build:desktop:mac`   | `muraldesk-<version>-{arm64,x64}.dmg` · `.zip` · `latest-mac.yml`   |
+| macOS   | `build:desktop:mac`   | `muraldesk-<version>-universal.dmg` · `.zip` · `latest-mac.yml`     |
 | Linux   | `build:desktop:linux` | `muraldesk-<version>-x86_64.AppImage` · `.deb` · `latest-linux.yml` |
 
 The `.blockmap` + `latest*.yml` files are the electron-updater feed and **must**
@@ -211,7 +211,7 @@ doesn't abort the others.
 After the workflow goes green, sanity-check the release page:
 
 - [ ] Windows assets: `.exe`, `.exe.blockmap`, `latest.yml`.
-- [ ] macOS assets: `arm64` + `x64` `.dmg` and `.zip`, `latest-mac.yml`.
+- [ ] macOS assets: `universal` `.dmg` and `.zip`, `latest-mac.yml`.
 - [ ] Linux assets: `.AppImage`, `.deb`, `latest-linux.yml`.
 - [ ] The release is published (not a draft) and the tag matches `package.json`.
 - [ ] Add a note about the unsigned-app prompts (SmartScreen / Gatekeeper) if the
