@@ -121,9 +121,25 @@ icons (OS hidden attribute — folders never move). Operational notes:
   everything from that manifest, so uninstalling always restores the desktop.
 - In-app recovery: tray → _Restore N hidden folders_. No-app recovery:
   Explorer → View → Hidden items → un-hide manually.
+- **Pin without hiding:** the Pin dialog's "Hide its desktop icon" checkbox is
+  optional. Unchecked → the folder card carries `hidden: false` and eject/clear/
+  import never touch the filesystem. Only un-hide items where `hidden !== false`.
 - Smoke test before a release: pin a folder (icon disappears), relaunch (card
-  persists, folder stays hidden), eject (icon returns), pin again and
-  uninstall (icon returns via the uninstaller).
+  persists, folder stays hidden), eject (icon returns — instant), pin again and
+  uninstall (icon returns via the uninstaller); also pin one with hiding
+  unchecked and confirm the desktop icon stays and eject leaves it untouched.
+
+---
+
+## Single instance & app identity
+
+- `requestSingleInstanceLock` + `second-instance` means a second launch surfaces
+  the existing window (un-hiding from tray) instead of starting a duplicate
+  process. Smoke test: close to tray, then relaunch the shortcut — the same
+  window returns; no second entry in Task Manager.
+- `executableName`, `productName`, and `appId` are **stable and must not change** —
+  the one past rename (MuralDesk → muraldesk) fragmented installs, so users who
+  had the original build must uninstall it once and reinstall.
 
 ---
 
