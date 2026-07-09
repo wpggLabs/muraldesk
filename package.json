@@ -85,8 +85,8 @@
       "artifactName": "muraldesk-Setup-${version}.${ext}"
     },
     "appx": {
-      "identityName": "muraldesk",
-      "publisher": "CN=wpggLabs",
+      "identityName": "wpggLabs.muraldesk",
+      "publisher": "CN=549D3BFC-F951-4FB6-B1ED-53A90C7E7487",
       "publisherDisplayName": "wpggLabs",
       "applicationId": "muraldesk",
       "displayName": "muraldesk",
