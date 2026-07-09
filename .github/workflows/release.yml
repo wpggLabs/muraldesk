@@ -27,8 +27,13 @@ jobs:
         include:
           - os: windows-latest
             platform: win
+            # nsis = the installer users download; appx = the unsigned
+            # Microsoft Store package (attached for convenience/testing —
+            # the Store signs its own copy at ingestion).
+            targets: nsis appx
             artifacts: |
               release/*.exe
+              release/*.appx
               release/*.blockmap
               release/latest.yml
           - os: macos-latest
@@ -61,13 +66,13 @@ jobs:
       # on its own. The upload below is explicit so the release contents are
       # predictable and consistent across platforms.
       - name: Build ${{ matrix.platform }} desktop app
-        run: npm run build:web && npx electron-builder --${{ matrix.platform }} --publish never
+        run: npm run build:web && npx electron-builder --${{ matrix.platform }} ${{ matrix.targets || '' }} --publish never
 
       # Each platform uploads its own installers plus the matching update feed
       # (latest.yml / latest-mac.yml / latest-linux.yml) so installed apps can
       # discover new versions. Uploads from all three jobs land on one release.
       - name: Publish ${{ matrix.platform }} artifacts to the GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: ${{ matrix.artifacts }}
           fail_on_unmatched_files: true
