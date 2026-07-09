@@ -6,7 +6,7 @@ How to run, build, and ship muraldesk. Intended for contributors and for anyone 
 
 ## Prerequisites
 
-- **Node.js 18+** (Electron 31 supports modern Node toolchains).
+- **Node.js 20.19+** (22.12+ recommended) — required by Vite 8.
 - **npm** (ships with Node).
 - A real desktop OS (Windows, macOS, or Linux) for **Electron** development. The web/PWA build runs anywhere.
 

@@ -5,6 +5,22 @@ All notable changes to muraldesk are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+
+- Upgraded Electron 31 → 43, clearing all published Electron advisories
+  (use-after-free fixes, ASAR integrity bypass, IPC hardening).
+- Upgraded electron-builder 25 → 26 and refreshed transitive dependencies
+  (`tar`, `node-gyp`, `js-yaml`) — `npm audit` is now clean at all severities.
+- The web dev server (`npm run dev` / `dev:web`) now binds to `127.0.0.1`
+  instead of `0.0.0.0`, so it is no longer reachable from the local network.
+
+### Changed
+
+- Build toolchain upgraded: Vite 5 → 8, Vitest 2 → 4, @vitejs/plugin-react 4 → 6.
+- Minimum Node.js is now 20.19 (22 recommended); CI runs on Node 22.
+
 ## [1.2.0]
 
 ### Added

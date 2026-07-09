@@ -6,9 +6,9 @@
 
 #### A local-first visual mural layer for your desktop.
 
-[![Electron 31](https://img.shields.io/badge/Electron-31-2B2E3A?logo=electron&logoColor=9FEAF9&style=flat-square)](https://www.electronjs.org/)
+[![Electron 43](https://img.shields.io/badge/Electron-43-2B2E3A?logo=electron&logoColor=9FEAF9&style=flat-square)](https://www.electronjs.org/)
 [![React 18](https://img.shields.io/badge/React-18-20232A?logo=react&logoColor=61DAFB&style=flat-square)](https://react.dev/)
-[![Vite 5](https://img.shields.io/badge/Vite-5-1B1B20?logo=vite&logoColor=FFD028&style=flat-square)](https://vitejs.dev/)
+[![Vite 8](https://img.shields.io/badge/Vite-8-1B1B20?logo=vite&logoColor=FFD028&style=flat-square)](https://vitejs.dev/)
 [![Local-first](https://img.shields.io/badge/Local--first-✓-22A06B?style=flat-square)](#local-first-storage)
 [![CI](https://github.com/wpggLabs/muraldesk/actions/workflows/ci.yml/badge.svg)](https://github.com/wpggLabs/muraldesk/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22A06B?style=flat-square)](LICENSE)
@@ -181,10 +181,10 @@ Anything that isn't `http:` or `https:` is stripped before a card is ever create
 
 | Layer         | Choice                                                              |
 | ------------- | ------------------------------------------------------------------- |
-| Renderer      | React 18 · Vite 5                                                   |
+| Renderer      | React 18 · Vite 8                                                   |
 | Drag / resize | `react-rnd`                                                         |
-| Desktop shell | Electron 31                                                         |
-| Packaging     | electron-builder 25 (Windows NSIS · macOS dmg · Linux AppImage/deb) |
+| Desktop shell | Electron 43                                                         |
+| Packaging     | electron-builder 26 (Windows NSIS · macOS dmg · Linux AppImage/deb) |
 | Persistence   | `localStorage` (layout) · IndexedDB (media blobs)                   |
 | PWA           | Hand-rolled `manifest.webmanifest` + service worker                 |
 
