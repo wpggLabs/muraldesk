@@ -27,21 +27,21 @@ jobs:
         include:
           - os: windows-latest
             platform: win
-            # nsis = the installer users download; appx = the unsigned
-            # Microsoft Store package (attached for convenience/testing —
-            # the Store signs its own copy at ingestion).
-            targets: nsis appx
             artifacts: |
               release/*.exe
-              release/*.appx
-              release/*.blockmap
+              release/*.exe.blockmap
               release/latest.yml
           - os: macos-latest
             platform: mac
+            # The .zip + .zip.blockmap + latest-mac.yml are the electron-updater
+            # feed, not user downloads (users take the .dmg). Kept so mac
+            # auto-update lights up as soon as code signing is in place.
+            # The .dmg.blockmap is deliberately NOT uploaded — electron-updater
+            # never performs differential downloads against dmg files.
             artifacts: |
               release/*.dmg
               release/*.zip
-              release/*.blockmap
+              release/*.zip.blockmap
               release/latest-mac.yml
           - os: ubuntu-latest
             platform: linux
