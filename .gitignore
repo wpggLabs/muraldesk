@@ -173,3 +173,6 @@ temp/
 AGENTS.md
 CLAUDE.md
 .claude/
+
+# Store listing marketing assets (generated; raw screenshots may contain personal data)
+build/store/
