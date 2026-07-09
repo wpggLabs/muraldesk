@@ -17,8 +17,11 @@ $ErrorActionPreference = 'Stop'
 # Must EXACTLY match build.appx.publisher in package.json.
 $publisher = 'CN=549D3BFC-F951-4FB6-B1ED-53A90C7E7487'
 
-$src    = (Resolve-Path (Join-Path $PSScriptRoot '..\release\muraldesk-1.2.0-x64.appx')).Path
-$signed = Join-Path (Split-Path $src) 'muraldesk-1.2.0-x64-TEST-SIGNED.appx'
+# Pick the newest unsigned Store appx in release\ (version read from
+# package.json so this script never goes stale on a release bump).
+$version = (Get-Content (Join-Path $PSScriptRoot '..\package.json') | ConvertFrom-Json).version
+$src    = (Resolve-Path (Join-Path $PSScriptRoot "..\release\muraldesk-$version-x64.appx")).Path
+$signed = Join-Path (Split-Path $src) "muraldesk-$version-x64-TEST-SIGNED.appx"
 $pfx    = Join-Path $env:TEMP 'muraldesk-test.pfx'
 $pwd    = ConvertTo-SecureString 'test' -AsPlainText -Force
 
@@ -60,4 +63,4 @@ Add-AppxPackage -Path $signed
 Write-Host ''
 Write-Host 'DONE. muraldesk installed from the signed test package.' -ForegroundColor Green
 Write-Host 'Launch it from the Start menu.'
-Write-Host 'NOTE: upload the ORIGINAL unsigned muraldesk-1.2.0-x64.appx to the Store.'
+Write-Host 'NOTE: upload the ORIGINAL unsigned muraldesk-<version>-x64.appx to the Store.'
