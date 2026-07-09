@@ -117,6 +117,60 @@ Document this clearly in any release notes — users should know what to expect.
 
 ---
 
+## Microsoft Store (MSIX/APPX)
+
+muraldesk can be distributed through the Microsoft Store as an MSIX/APPX
+package. This is independent of the GitHub `.exe` release flow — the Store
+build is produced on demand and never runs from CI.
+
+### One-time setup (Partner Center)
+
+1. Register a Windows developer account at
+   <https://partner.microsoft.com/dashboard> (one-time fee).
+2. Reserve the app name, then open **Product identity** and copy the three
+   values: **Package/Identity/Name**, **Publisher** (`CN=…` GUID form), and
+   **Publisher display name**.
+3. Fill them into `build.appx` in `package.json`:
+   - `identityName` ← Package/Identity/Name (e.g. `12345wpggLabs.muraldesk`)
+   - `publisher` ← Publisher (`CN=…`)
+   - `publisherDisplayName` ← Publisher display name
+
+   > The placeholders (`muraldesk` / `CN=wpggLabs`) only work for local
+   > self-signed sideload testing. The Store rejects a package whose identity
+   > does not match Partner Center exactly.
+
+### Build
+
+Requires the **Windows 10/11 SDK** (electron-builder invokes its
+`makeappx.exe`). Store tile/logo assets auto-generate from `build/icon.png`;
+override by dropping hand-made PNGs in `build/appx/`.
+
+```sh
+npm run build:desktop:store   # → release/muraldesk-<version>-x64.appx
+```
+
+Upload the `.appx` **unsigned** — Microsoft re-signs it at ingestion, so no
+code-signing certificate is needed (unlike the `.exe`, which hits SmartScreen).
+
+### Submit
+
+Partner Center → your app → **Packages** (upload the `.appx`) → complete the
+Store listing, screenshots, age rating, and **privacy policy URL** (required;
+use the hosted [`PRIVACY.md`](../PRIVACY.md) link) → **Submit for
+certification**.
+
+### Notes
+
+- **Auto-update is disabled in Store builds.** `checkForUpdates()` early-returns
+  when `process.windowsStore === true` (see `electron/main.cjs`); the Store
+  handles updates itself.
+- **Sandbox behavior.** MSIX runs in an AppContainer. Because muraldesk is an
+  always-on-top / behind-windows overlay, install and smoke-test the `.appx`
+  locally to confirm window layering still works before investing in the
+  listing.
+
+---
+
 ## Folder cards (hide-in-place)
 
 The desktop app can pin real folders to the mural by hiding their desktop

@@ -287,6 +287,10 @@ function applyStartupPatch(patch) {
 //     failures are logged and ignored; the app never blocks on it.
 function checkForUpdates() {
   if (isDev) return
+  // Microsoft Store (MSIX/APPX) builds are updated by the Store itself.
+  // electron-updater has no writable install dir inside the AppContainer
+  // sandbox and would only error, so skip it entirely for Store packages.
+  if (process.windowsStore === true) return
   if (!startupSettings.autoUpdate) return
   try {
     // Lazy require so a corrupted/missing optional module can never
