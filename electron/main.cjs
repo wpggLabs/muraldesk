@@ -133,7 +133,16 @@ const DEFAULT_STARTUP = Object.freeze({
   // Windows tucks new tray icons into the overflow, so without this the
   // app can feel like it vanished. Persisted so it fires only once ever.
   trayHintShown: false,
+  // What the window's X (close) button does. 'ask' → prompt each time
+  // (Quit vs Hide to tray); 'quit' / 'hide' → remembered choice, no
+  // prompt. Set via the close dialog's "remember my choice" checkbox.
+  closeAction: 'ask',
 })
+
+// Valid persisted values for `closeAction` — anything else falls back to
+// 'ask' so a corrupted file can never silently strand the user in a
+// no-prompt state they didn't choose.
+const CLOSE_ACTIONS = Object.freeze(['ask', 'quit', 'hide'])
 
 let startupSettings = { ...DEFAULT_STARTUP }
 let startupHideActive = false
@@ -169,6 +178,9 @@ function loadStartupSettings() {
         typeof parsed.trayHintShown === 'boolean'
           ? parsed.trayHintShown
           : DEFAULT_STARTUP.trayHintShown,
+      closeAction: CLOSE_ACTIONS.includes(parsed.closeAction)
+        ? parsed.closeAction
+        : DEFAULT_STARTUP.closeAction,
     }
   } catch {
     return { ...DEFAULT_STARTUP }
@@ -217,13 +229,13 @@ function applyLoginItemSettings(on) {
   }
 }
 
-// Apply a partial patch to startupSettings: validate each field as a
-// boolean (drop unknown fields and non-boolean values), persist on
-// change, sync OS-level login-item state if launchOnStartup was in
-// the patch, and rebuild the tray menu so checkmarks reflect the new
-// state. Used by the tray submenu's click handlers — kept as a
-// reusable function so any future IPC handler can reuse the exact
-// same validation + side-effect pipeline.
+// Apply a partial patch to startupSettings: validate each field (booleans
+// for the toggles, one of CLOSE_ACTIONS for closeAction; drop unknown or
+// wrongly-typed values), persist on change, sync OS-level login-item state
+// if launchOnStartup was in the patch, and rebuild the tray menu so
+// checkmarks reflect the new state. Used by the tray submenu's click
+// handlers — kept as a reusable function so any future IPC handler can
+// reuse the exact same validation + side-effect pipeline.
 function applyStartupPatch(patch) {
   if (!patch || typeof patch !== 'object') return startupSettings
   const next = { ...startupSettings }
@@ -248,6 +260,10 @@ function applyStartupPatch(patch) {
   }
   if (typeof patch.autoUpdate === 'boolean' && patch.autoUpdate !== next.autoUpdate) {
     next.autoUpdate = patch.autoUpdate
+    changed = true
+  }
+  if (CLOSE_ACTIONS.includes(patch.closeAction) && patch.closeAction !== next.closeAction) {
+    next.closeAction = patch.closeAction
     changed = true
   }
   if (!changed) return startupSettings
@@ -464,6 +480,59 @@ function notifyHiddenToTrayOnce() {
     }
   } catch {
     /* notifications unavailable; the hint is non-essential */
+  }
+}
+
+// Quit initiated from the window's X button (as opposed to the tray's
+// "Quit muraldesk" item). Mark the quit as user-initiated so the close
+// interceptor lets the window actually close, then quit the app.
+function quitFromCloseButton() {
+  isQuitting = true
+  app.quit()
+}
+
+// Guards against a second dialog stacking if the user hammers X while the
+// close prompt is already open (each press fires another 'close' event).
+let closePromptOpen = false
+
+// The X-button prompt: ask whether to hide to the tray or quit outright,
+// with a "remember my choice" checkbox that persists the pick to
+// `closeAction` so future closes skip the dialog. Cancel leaves the
+// window exactly as it was. Shown only when `closeAction === 'ask'`.
+async function promptCloseAction(win) {
+  if (closePromptOpen) return
+  closePromptOpen = true
+  try {
+    const { response, checkboxChecked } = await dialog.showMessageBox(win, {
+      type: 'question',
+      buttons: ['Hide to tray', 'Quit muraldesk', 'Cancel'],
+      defaultId: 0,
+      cancelId: 2,
+      title: 'Close muraldesk',
+      message: 'Close muraldesk?',
+      detail:
+        'Hide to tray keeps your mural running quietly in the background — click the tray icon to bring it back. Quit closes muraldesk completely.',
+      checkboxLabel: 'Remember my choice',
+      checkboxChecked: false,
+      noLink: true,
+    })
+    if (response === 2 || win.isDestroyed()) return // Cancel — window stays put
+    const chosen = response === 1 ? 'quit' : 'hide'
+    if (checkboxChecked) {
+      startupSettings = { ...startupSettings, closeAction: chosen }
+      saveStartupSettings(startupSettings)
+      refreshTrayMenu()
+    }
+    if (chosen === 'quit') {
+      quitFromCloseButton()
+    } else {
+      win.hide()
+      notifyHiddenToTrayOnce()
+    }
+  } catch {
+    /* dialog failed to open; do nothing so the window simply stays */
+  } finally {
+    closePromptOpen = false
   }
 }
 
@@ -701,6 +770,12 @@ function createWindow() {
     icon: winIcon,
     title: 'muraldesk',
     autoHideMenuBar: true,
+    // NOTE: do NOT set `skipTaskbar: true` here. On Windows, Electron
+    // implements skip-taskbar by reparenting the window to a hidden owner
+    // window, which tears down the OLE drop target and BREAKS drag-and-drop
+    // from Explorer (folders/images/videos show the "can't drop" cursor).
+    // Keeping the taskbar button is the lesser evil; the tray already gives
+    // a background-app feel without sacrificing the core drop workflow.
     show: false,
     webPreferences: {
       contextIsolation: true,
@@ -816,10 +891,23 @@ function createWindow() {
   // isQuitting and lets the close proceed normally.
   win.on('close', (e) => {
     persistGeometry()
-    if (tray && !isQuitting && !win.isDestroyed()) {
-      e.preventDefault()
+    // A real quit (Quit menu, before-quit, OS shutdown) or an already-gone
+    // window: let the close proceed. Same when there's no tray — without a
+    // tray the app must be able to actually exit, so fall through to the
+    // default (destroy) behavior.
+    if (isQuitting || win.isDestroyed() || !tray) return
+    // Otherwise the user pressed X. Never destroy the window here; decide
+    // between hide-to-tray and quit based on the remembered preference,
+    // prompting the first time (or every time, until they check "remember").
+    e.preventDefault()
+    const action = startupSettings.closeAction
+    if (action === 'quit') {
+      quitFromCloseButton()
+    } else if (action === 'hide') {
       win.hide()
       notifyHiddenToTrayOnce()
+    } else {
+      promptCloseAction(win)
     }
   })
 
@@ -1321,6 +1409,34 @@ function buildTrayMenu() {
         },
       ],
     },
+    {
+      // Lets the user change (or reset) what the window's X button does —
+      // the same choice the close dialog's "remember" checkbox sets. Gives
+      // anyone who picked "always quit/hide" a way back to the prompt
+      // without hand-editing startup-settings.json. Radio group: exactly
+      // one is active at a time.
+      label: 'Close button',
+      submenu: [
+        {
+          label: 'Ask every time',
+          type: 'radio',
+          checked: startupSettings.closeAction === 'ask',
+          click: () => applyStartupPatch({ closeAction: 'ask' }),
+        },
+        {
+          label: 'Hide to tray',
+          type: 'radio',
+          checked: startupSettings.closeAction === 'hide',
+          click: () => applyStartupPatch({ closeAction: 'hide' }),
+        },
+        {
+          label: 'Quit muraldesk',
+          type: 'radio',
+          checked: startupSettings.closeAction === 'quit',
+          click: () => applyStartupPatch({ closeAction: 'quit' }),
+        },
+      ],
+    },
     { type: 'separator' },
     {
       // Emergency lever for the folder-cards feature: un-hides every
@@ -1372,9 +1488,20 @@ function createTray() {
   const iconPath = path.join(__dirname, 'tray-icon.png')
   let image = null
   try {
-    image = nativeImage.createFromPath(iconPath)
+    // Read the bytes via fs (which Electron patches to read transparently
+    // from inside app.asar) and build the image from the buffer.
+    // nativeImage.createFromPath() is a native call that does NOT reliably
+    // read asar-packed paths, so in packaged builds it returned an empty
+    // image → no tray → the close button fell through to "quit" instead of
+    // hiding/asking. createFromBuffer avoids that. Falls back to
+    // createFromPath for any edge case where the read throws.
+    image = nativeImage.createFromBuffer(fs.readFileSync(iconPath))
   } catch {
-    image = null
+    try {
+      image = nativeImage.createFromPath(iconPath)
+    } catch {
+      image = null
+    }
   }
   if (!image || image.isEmpty()) {
     console.warn(

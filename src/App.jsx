@@ -373,16 +373,17 @@ export default function App() {
         toast(`"${info.name}" is already pinned.`, { variant: 'warn' })
         return
       }
-      // The checkbox lets the user pin without hiding — some folders they
-      // want to keep visible on the desktop too. Default is to hide
-      // (the container behavior). Un-hiding later is instant regardless
-      // of folder size (a single attribute flip, contents untouched).
+      // The checkbox lets the user optionally hide the desktop icon too.
+      // Default is OFF: hiding the icon can make a first-time user think
+      // the folder was lost, so opt-in only. Un-hiding later is instant
+      // regardless of folder size (a single attribute flip, contents
+      // untouched).
       const ans = await confirm(
-        `Pin "${info.name}" to muraldesk?\n\nThe folder never moves — it stays exactly where it is. If you hide its desktop icon, ejecting the card (or uninstalling muraldesk) brings it right back, instantly.`,
+        `Pin "${info.name}" to muraldesk?\n\nThe folder never moves — it stays exactly where it is. Optionally hide its desktop icon too; ejecting the card (or uninstalling muraldesk) brings it right back, instantly.`,
         {
           title: 'Pin folder',
           confirmLabel: 'Pin folder',
-          checkbox: { label: 'Hide its desktop icon while pinned', default: true },
+          checkbox: { label: 'Also hide its desktop icon while pinned', default: false },
         },
       )
       if (!ans.confirmed) return
