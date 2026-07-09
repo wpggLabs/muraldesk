@@ -223,12 +223,12 @@ npm run build:desktop         # builds for your current OS
 `electron-builder` can only build for the OS it runs on, so each platform is
 built on its own machine (that's what the release CI matrix does):
 
-| OS      | Command                       | Output in `release/`                                                  |
-| ------- | ----------------------------- | --------------------------------------------------------------------- |
-| Windows | `npm run build:desktop:win`   | `muraldesk-Setup-<version>.exe` (+ `.blockmap`, `latest.yml`)         |
+| OS              | Command                       | Output in `release/`                                                                                       |
+| --------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Windows         | `npm run build:desktop:win`   | `muraldesk-Setup-<version>.exe` (+ `.blockmap`, `latest.yml`)                                              |
 | Windows (Store) | `npm run build:desktop:store` | `muraldesk-<version>-x64.appx` (unsigned MSIX for the Microsoft Store — see [RELEASE.md](docs/RELEASE.md)) |
-| macOS   | `npm run build:desktop:mac`   | `muraldesk-<version>-universal.dmg` + `.zip` (+ `latest-mac.yml`)     |
-| Linux   | `npm run build:desktop:linux` | `muraldesk-<version>-x86_64.AppImage` + `.deb` (+ `latest-linux.yml`) |
+| macOS           | `npm run build:desktop:mac`   | `muraldesk-<version>-universal.dmg` + `.zip` (+ `latest-mac.yml`)                                          |
+| Linux           | `npm run build:desktop:linux` | `muraldesk-<version>-x86_64.AppImage` + `.deb` (+ `latest-linux.yml`)                                      |
 
 For a folder build with no installer (quick smoke test):
 
