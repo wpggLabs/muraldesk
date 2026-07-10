@@ -142,12 +142,22 @@ build is produced on demand and never runs from CI.
 ### Build
 
 Requires the **Windows 10/11 SDK** (electron-builder invokes its
-`makeappx.exe`). Store tile/logo assets auto-generate from `build/icon.png`;
-override by dropping hand-made PNGs in `build/appx/`.
+`makeappx.exe`).
+
+Store tile assets are **not** generated at build time. electron-builder reads
+them from `build/appx/`, and silently substitutes its own `SampleAppx.*.png`
+placeholder for any tile missing from that directory — which is how 1.2.0
+shipped a default image and was rejected under Store policy 10.1.1.11. The
+tiles are committed, so a normal build just works; regenerate them whenever
+`build/icon.png` changes:
 
 ```sh
+npm run assets:appx           # build/icon.png → build/appx/*.png
 npm run build:desktop:store   # → release/muraldesk-<version>-x64.appx
 ```
+
+After building, confirm the package carries real artwork rather than the
+placeholder — unzip the `.appx` and check `assets/` contains all seven tiles.
 
 Upload the `.appx` **unsigned** — Microsoft re-signs it at ingestion, so no
 code-signing certificate is needed (unlike the `.exe`, which hits SmartScreen).
