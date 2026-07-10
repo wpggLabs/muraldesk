@@ -253,6 +253,11 @@ Before publishing a release:
 - [ ] README screenshot links resolve (no 404s in the rendered README on GitHub).
 - [ ] Version bumped in `package.json` if this is a tagged release.
 - [ ] `release/muraldesk-Setup-X.Y.Z.exe` filename matches the `package.json` version.
+- [ ] If `build/icon.png` changed, `npm run assets:appx` was re-run and
+      `build/appx/` committed.
+- [ ] Store build only: unzip the `.appx` and confirm `assets/` holds all seven
+      tiles and none is a `SampleAppx` placeholder (see
+      [Microsoft Store](#microsoft-store-msixappx)).
 
 ---
 
