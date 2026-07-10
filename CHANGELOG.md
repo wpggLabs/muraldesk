@@ -5,6 +5,21 @@ All notable changes to muraldesk are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.2]
+
+### Fixed
+
+- Windows Store packages now ship muraldesk's own tile icons. The `appx` build
+  had no `build/appx/` asset directory, so electron-builder silently substituted
+  its bundled `SampleAppx.*.png` placeholders for every tile — which Microsoft
+  flagged under Store policy 10.1.1.11 ("tile icons include a default image").
+
+### Added
+
+- `npm run assets:appx` regenerates the Store tile assets from `build/icon.png`.
+  The package now also declares large (310x310) and small (71x71) tiles plus a
+  splash screen, which the previous build omitted entirely.
+
 ## [1.2.1]
 
 ### Security

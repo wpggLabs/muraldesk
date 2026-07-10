@@ -1,7 +1,7 @@
 {
   "name": "muraldesk",
   "private": true,
-  "version": "1.2.1",
+  "version": "1.2.2",
   "type": "module",
   "main": "electron/main.cjs",
   "engines": {
@@ -21,6 +21,7 @@
     "build:desktop:store": "npm run build:web && electron-builder --win appx",
     "build:desktop:mac": "npm run build:web && electron-builder --mac",
     "build:desktop:linux": "npm run build:web && electron-builder --linux",
+    "assets:appx": "electron scripts/generate-appx-assets.cjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
