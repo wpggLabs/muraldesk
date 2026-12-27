@@ -610,11 +610,11 @@ function Toolbar(
             <span
               style={{
                 color: 'var(--text)',
-                fontFamily: "'VastagoBlack', 'VastagoRegular', 'Inter', system-ui, sans-serif",
-                fontWeight: 900,
+                fontFamily: 'inherit',
+                fontWeight: 800,
                 fontSize: 12.5,
                 padding: '0 10px 0 8px',
-                letterSpacing: 0.2,
+                letterSpacing: 0.35,
                 textTransform: 'uppercase',
                 display: 'inline-flex',
                 alignItems: 'center',

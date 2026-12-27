@@ -3,16 +3,6 @@
   <head>
     <meta charset="utf-8" />
     <style>
-      @font-face {
-        font-family: 'Vastago';
-        src: url('../public/fonts/vastago-grotesk-black.otf') format('opentype');
-        font-weight: 900;
-      }
-      @font-face {
-        font-family: 'VastagoR';
-        src: url('../public/fonts/vastago-grotesk-regular.otf') format('opentype');
-        font-weight: 400;
-      }
       * {
         margin: 0;
         padding: 0;
@@ -32,7 +22,15 @@
           radial-gradient(1100px 700px at 78% 18%, rgba(124, 108, 255, 0.22) 0%, transparent 60%),
           radial-gradient(900px 600px at 12% 96%, rgba(62, 207, 142, 0.12) 0%, transparent 55%),
           #08080b;
-        font-family: 'VastagoR', system-ui, sans-serif;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI Variable',
+          'Segoe UI',
+          Roboto,
+          'Helvetica Neue',
+          Arial,
+          sans-serif;
         color: #f0f0f5;
         overflow: hidden;
       }
@@ -53,11 +51,11 @@
         width: 520px;
       }
       .word {
-        font-family: 'Vastago', system-ui, sans-serif;
-        font-weight: 900;
-        font-size: 108px;
-        letter-spacing: -3px;
-        line-height: 0.9;
+        font-family: inherit;
+        font-weight: 800;
+        font-size: 100px;
+        letter-spacing: -4px;
+        line-height: 0.92;
         color: #fff;
       }
       .word .dot {
@@ -65,15 +63,14 @@
       }
       .tag {
         margin-top: 22px;
-        font-size: 27px;
-        line-height: 1.32;
+        font-size: 26px;
+        line-height: 1.35;
         color: #b9b9c6;
         max-width: 470px;
       }
       .tag b {
         color: #f0f0f5;
-        font-family: 'Vastago', sans-serif;
-        font-weight: 900;
+        font-weight: 700;
       }
       .chips {
         margin-top: 30px;
@@ -127,12 +124,11 @@
         line-height: 1.4;
       }
       .note .h {
-        font-family: 'Vastago', sans-serif;
-        font-weight: 900;
-        font-size: 15px;
+        font-weight: 800;
+        font-size: 14px;
         color: #a99fff;
         margin-bottom: 10px;
-        letter-spacing: 0.06em;
+        letter-spacing: 0.08em;
       }
       .img {
         width: 258px;
