@@ -4,7 +4,7 @@
 
 # muraldesk
 
-#### A local-first visual mural layer for your desktop.
+#### A private, local-first visual workspace for your desktop.
 
 [![Electron 43](https://img.shields.io/badge/Electron-43-2B2E3A?logo=electron&logoColor=9FEAF9&style=flat-square)](https://www.electronjs.org/)
 [![React 18](https://img.shields.io/badge/React-18-20232A?logo=react&logoColor=61DAFB&style=flat-square)](https://react.dev/)
@@ -19,6 +19,11 @@
 <br />
 
 <img src="docs/assets/muraldesk-hero.png" alt="muraldesk — local-first visual mural layer for your desktop" width="820" />
+
+<br />
+
+<img src="docs/assets/muraldesk-web-dark.png" alt="muraldesk web app screenshot in dark theme showing sample image, local monogram link card, and note" width="405" />
+<img src="docs/assets/muraldesk-web-light.png" alt="muraldesk web app screenshot in light theme with More menu open" width="405" />
 
 <br /><br />
 
@@ -83,13 +88,14 @@ Each release is built automatically from a version tag on Windows, macOS, and Li
 ### Mural objects
 
 - **Images** — local files or direct URLs.
+- **Drag-and-drop media** — drop image or video files anywhere onto the web or desktop canvas.
 - **Videos** — local files or direct URLs, silent looping by default with hover controls.
 - **Notes** — editable text cards with a small color palette.
 - **Links** — see Smart link behavior below.
 - **Folders** (desktop app) — pin real project folders to the mural; see [Folder cards](#folder-cards-desktop) below.
 - Per-card **hover-only** controls: opacity · fit (cover / contain) · lock · duplicate · delete.
 - **Tidy** shelf-packs every card into a clean grid inside the viewport.
-- **Undo / redo** (`Ctrl/Cmd + Z` · `Ctrl/Cmd + Shift + Z`) for moves, resizes, styling, note edits, and Tidy.
+- **Undo / redo** (`Ctrl/Cmd + Z` · `Ctrl/Cmd + Shift + Z`) for moves, resizes, styling, note edits, and Tidy (resets on add, remove, clear, or import).
 - **Arrow-key nudge** moves the selected card 1 px (Shift = 16 px) for precise placement.
 - **Focus mode** centers and enlarges a card with a dimmed backdrop. `Esc` to exit.
 - Snap guides while dragging, with a soft 24 px grid.
@@ -259,9 +265,12 @@ npm version patch          # or minor / major — updates package.json and tags
 git push --follow-tags
 ```
 
-Pushing a `v*.*.*` tag triggers the **Release** workflow, which builds the
-Windows installer and uploads `muraldesk-Setup-<version>.exe` to the matching
-[GitHub Release](https://github.com/wpggLabs/muraldesk/releases) automatically.
+Pushing a `v*.*.*` tag triggers the **Release** workflow, which builds
+Windows (`.exe`), macOS (`universal` `.dmg` + `.zip`), and Linux (`.AppImage`
+
+- `.deb`) artifacts — plus their `electron-updater` feeds — on a three-OS
+  matrix and attaches them to the matching
+  [GitHub Release](https://github.com/wpggLabs/muraldesk/releases) automatically.
 
 ---
 
@@ -287,6 +296,7 @@ Windows installer and uploads `muraldesk-Setup-<version>.exe` to the matching
 - **Auto-update runs on Windows & Linux (AppImage).** macOS auto-update requires code signing (out of scope while unsigned) — update macOS by grabbing the latest `.dmg` from Releases.
 - **Uninstall auto-restores hidden folders on Windows only** (via the NSIS uninstaller). On macOS/Linux there's no uninstaller hook, so un-hide first with the tray's _Restore hidden folders_ before removing the app (folders are also recoverable manually — `chflags nohidden` on macOS).
 - **No cloud sync, by design.** Backup is a manual, explicit step.
+- **Third-party fonts notice.** `public/fonts/vastago-grotesk-*.otf` are currently retained pending maintainer license confirmation; see audit notes before redistributing forks.
 - **Web-version media is per-browser-profile.** IndexedDB is per-origin / per-profile. Use Backup to move between browsers.
 - **Some link previews depend on the target site.** Sites that block embedding via `X-Frame-Options` or `Content-Security-Policy` fall back to a favicon + title card.
 

@@ -39,6 +39,12 @@ the browser before installing: **https://wpgglabs.github.io/muraldesk/**
   so they work at both a domain root and the project sub-path. Every other build
   (Electron, local web) keeps the relative `./` base — don't hardcode `/muraldesk/`
   anywhere outside the Pages workflow.
+- **Recovery after visibility changes:** if the repository is ever switched from
+  public to private on a free GitHub plan, GitHub disables the Pages site
+  configuration (`GET /repos/<owner>/<repo>/pages` returns 404). Returning the
+  repository to public does **not** automatically re-enable Pages — re-select
+  **GitHub Actions** under **Settings → Pages → Source**, then re-run
+  `Deploy web demo to GitHub Pages` (`workflow_dispatch`).
 - **Scope:** the demo is the full board experience minus the Electron-only
   overlay / tray / Desktop Mode (those are gated on `isElectron`). Boards live in
   the visitor's own browser storage.
@@ -187,9 +193,11 @@ The desktop app can pin real folders to the mural by hiding their desktop
 icons (OS hidden attribute — folders never move). Operational notes:
 
 - Every hidden folder is recorded in `%APPDATA%\muraldesk\hidden-folders.txt`
-  (UTF-16LE, one absolute path per line).
-- The NSIS uninstaller (`build/installer.nsh`, `customUnInstall`) un-hides
-  everything from that manifest, so uninstalling always restores the desktop.
+  (UTF-16LE with BOM, one absolute path per line).
+- The NSIS uninstaller (`build/installer.nsh`, `customUnInstall`) skips any
+  leading BOM and reads entries with `FileReadUTF16LE` (never `FileRead`,
+  which truncates UTF-16LE at `0x00` bytes), so uninstalling restores both
+  ASCII and non-ASCII folder names reliably.
 - In-app recovery: tray → _Restore N hidden folders_. No-app recovery:
   Explorer → View → Hidden items → un-hide manually.
 - **Pin without hiding:** the Pin dialog's "Hide its desktop icon" checkbox is

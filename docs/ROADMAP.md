@@ -31,7 +31,9 @@ Items are grouped by intent, not by sprint. Anything not listed here is explicit
 
 - **Template boards.** A small library of starting points (mood board, sprint wall, watch-later, research scratchpad).
 
-- **Linux & macOS installers.** Windows is the primary packaging target today; AppImage / DMG / Flatpak come next.
+- **Packaging polish.** Windows (NSIS), macOS (universal DMG/zip), and Linux (AppImage/deb) builds ship via the release matrix; Flatpak / Homebrew / Winget manifests and code signing remain future options.
+
+- **Runtime lifecycle maintenance.** Plan tested upgrades off Electron 43 (EOL January 5, 2027) and Node 22 (EOL April 30, 2027), and evaluate replacing commercial font files with an open-source license or system font stack.
 
 ---
 
