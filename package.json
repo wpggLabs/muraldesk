@@ -1,11 +1,11 @@
 {
   "name": "muraldesk",
   "private": true,
-  "version": "1.2.2",
+  "version": "1.2.3",
   "type": "module",
   "main": "electron/main.cjs",
   "engines": {
-    "node": ">=20.19"
+    "node": ">=24"
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5000",
@@ -42,7 +42,7 @@
     "@vitejs/plugin-react": "^6.0.3",
     "concurrently": "^9.2.5",
     "cross-env": "^7.0.3",
-    "electron": "^43.10.1",
+    "electron": "^45.8.2",
     "electron-builder": "^26.15.3",
     "eslint": "^9.13.0",
     "eslint-plugin-react": "^7.37.1",
