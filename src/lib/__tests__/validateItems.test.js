@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normalizeItem, normalizeItems } from '../validateItems'
+import { normalizeItem, normalizeItems, normalizeZIndices } from '../validateItems'
 
 describe('normalizeItem', () => {
   it('accepts folder items and preserves their path + hidden flag', () => {
@@ -96,5 +96,35 @@ describe('normalizeItems', () => {
     ])
     expect(out).toHaveLength(1)
     expect(out[0].id).toBe('a')
+  })
+})
+
+describe('normalizeZIndices', () => {
+  it('compacts legacy Date.now() timestamps into sequential 1..N while preserving order', () => {
+    const out = normalizeZIndices([
+      { id: 'mid', zIndex: 1798377000200 },
+      { id: 'back', zIndex: 1798377000100 },
+      { id: 'front', zIndex: 1798377000300 },
+    ])
+    expect(out.find((i) => i.id === 'back').zIndex).toBe(1)
+    expect(out.find((i) => i.id === 'mid').zIndex).toBe(2)
+    expect(out.find((i) => i.id === 'front').zIndex).toBe(3)
+  })
+
+  it('handles ties and non-finite zIndex values safely', () => {
+    const out = normalizeZIndices([
+      { id: 'a', zIndex: NaN },
+      { id: 'b', zIndex: 5 },
+      { id: 'c', zIndex: 5 },
+    ])
+    expect(out.map((i) => i.zIndex).every((z) => Number.isFinite(z) && z >= 1 && z <= 3)).toBe(true)
+    expect(out.find((i) => i.id === 'a').zIndex).toBe(1)
+    expect(out.find((i) => i.id === 'b').zIndex).toBe(2)
+    expect(out.find((i) => i.id === 'c').zIndex).toBe(3)
+  })
+
+  it('returns [] for empty or non-array inputs', () => {
+    expect(normalizeZIndices([])).toEqual([])
+    expect(normalizeZIndices(null)).toEqual([])
   })
 })

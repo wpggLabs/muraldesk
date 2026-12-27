@@ -228,3 +228,72 @@ describe('useBoard — undo / redo history', () => {
     expect(result.current.canUndo).toBe(false)
   })
 })
+
+describe('useBoard — z-index bounds and storage recovery', () => {
+  it('assigns small sequential zIndex values instead of Date.now() timestamps', () => {
+    const { result } = renderHook(() => useBoard())
+    const a = addNote(result)
+    const b = addNote(result)
+    expect(result.current.items.find((i) => i.id === a.id).zIndex).toBe(1)
+    expect(result.current.items.find((i) => i.id === b.id).zIndex).toBe(2)
+
+    act(() => {
+      result.current.bringToFront(a.id)
+    })
+    expect(result.current.items.find((i) => i.id === a.id).zIndex).toBe(3)
+    expect(result.current.items.every((i) => i.zIndex < 8000)).toBe(true)
+  })
+
+  it('normalizes corrupted localStorage data and compacts legacy Date.now() zIndex values', () => {
+    localStorage.setItem(
+      'muraldesk-board',
+      JSON.stringify([
+        {
+          id: 'legacy-top',
+          type: 'note',
+          x: NaN,
+          y: 10,
+          width: 100,
+          height: 100,
+          zIndex: 1798377000999,
+        },
+        { id: 'bad', type: 'unknown', x: 0, y: 0 },
+        {
+          id: 'legacy-bottom',
+          type: 'note',
+          x: 10,
+          y: 10,
+          width: 1e9,
+          height: 100,
+          zIndex: 1798377000111,
+        },
+      ]),
+    )
+    const { result } = renderHook(() => useBoard())
+    expect(result.current.items).toHaveLength(2)
+    const top = result.current.items.find((i) => i.id === 'legacy-top')
+    const bottom = result.current.items.find((i) => i.id === 'legacy-bottom')
+    expect(bottom.zIndex).toBe(1)
+    expect(top.zIndex).toBe(2)
+    expect(Number.isFinite(top.x)).toBe(true)
+    expect(bottom.width).toBeLessThanOrEqual(10000)
+  })
+
+  it('recovers gracefully when localStorage holds a non-array JSON value', () => {
+    localStorage.setItem('muraldesk-board', JSON.stringify({ broken: true }))
+    const { result } = renderHook(() => useBoard())
+    expect(result.current.items).toEqual([])
+  })
+
+  it('compacts legacy zIndex timestamps on importLayout', async () => {
+    const { result } = renderHook(() => useBoard())
+    await act(async () => {
+      await result.current.importLayout([
+        { id: 'a', type: 'note', x: 10, y: 10, width: 180, height: 120, zIndex: 1798377000500 },
+        { id: 'b', type: 'note', x: 20, y: 20, width: 180, height: 120, zIndex: 1798377000200 },
+      ])
+    })
+    expect(result.current.items.find((i) => i.id === 'b').zIndex).toBe(1)
+    expect(result.current.items.find((i) => i.id === 'a').zIndex).toBe(2)
+  })
+})

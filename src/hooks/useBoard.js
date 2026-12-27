@@ -1,16 +1,27 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { saveBlob, getBlob, deleteBlob, clearAllBlobs } from '../lib/mediaStore'
-import { normalizeItems } from '../lib/validateItems'
+import { normalizeItems, normalizeZIndices } from '../lib/validateItems'
 
 const createId = () =>
   globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
 
 const STORAGE_KEY = 'muraldesk-board'
+const MAX_CARD_Z_BEFORE_COMPACT = 8000
+
+function nextZIndex(items) {
+  let max = 0
+  for (const it of items) {
+    if (Number.isFinite(it?.zIndex) && it.zIndex > max) max = it.zIndex
+  }
+  return max + 1
+}
 
 function loadBoard() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? JSON.parse(raw) : []
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    return normalizeZIndices(normalizeItems(parsed))
   } catch {
     return []
   }
@@ -185,6 +196,7 @@ export function useBoard() {
 
   const addItem = useCallback(
     (type, data = {}) => {
+      const zIndex = nextZIndex(itemsRef.current)
       const item = {
         id: createId(),
         type,
@@ -192,11 +204,14 @@ export function useBoard() {
         y: 80 + Math.random() * 200,
         width: data.width || 280,
         height: data.height || 200,
-        zIndex: Date.now(),
+        zIndex,
         ...data,
       }
       clearHistory() // membership change — see history note above
-      setItems((prev) => [...prev, item])
+      setItems((prev) => {
+        const next = [...prev, { ...item, zIndex: nextZIndex(prev) }]
+        return nextZIndex(prev) >= MAX_CARD_Z_BEFORE_COMPACT ? normalizeZIndices(next) : next
+      })
       return item
     },
     [clearHistory],
@@ -205,7 +220,15 @@ export function useBoard() {
   const addItems = useCallback(
     (newItems) => {
       clearHistory()
-      setItems((prev) => [...prev, ...newItems])
+      setItems((prev) => {
+        let base = nextZIndex(prev) - 1
+        const stamped = newItems.map((it) => {
+          base += 1
+          return { ...it, zIndex: base }
+        })
+        const next = [...prev, ...stamped]
+        return base >= MAX_CARD_Z_BEFORE_COMPACT ? normalizeZIndices(next) : next
+      })
     },
     [clearHistory],
   )
@@ -230,12 +253,15 @@ export function useBoard() {
         y: 80 + Math.random() * 200,
         width: extra.width || 280,
         height: extra.height || 200,
-        zIndex: Date.now(),
+        zIndex: nextZIndex(itemsRef.current),
         ...extra,
         ...(persisted ? { mediaId: id } : {}),
       }
       clearHistory()
-      setItems((prev) => [...prev, item])
+      setItems((prev) => {
+        const next = [...prev, { ...item, zIndex: nextZIndex(prev) }]
+        return nextZIndex(prev) >= MAX_CARD_Z_BEFORE_COMPACT ? normalizeZIndices(next) : next
+      })
       return item
     },
     [clearHistory],
@@ -326,9 +352,19 @@ export function useBoard() {
   // would wipe undo on every click. It only bumps zIndex and never
   // changes membership, so leaving history alone keeps snapshots valid.
   const bringToFront = useCallback((id) => {
-    setItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, zIndex: Date.now() } : item)),
-    )
+    setItems((prev) => {
+      const nextZ = nextZIndex(prev)
+      const current = prev.find((it) => it.id === id)
+      if (!current) return prev
+      if (
+        current.zIndex === nextZ - 1 &&
+        prev.every((it) => it.id === id || it.zIndex < current.zIndex)
+      ) {
+        return prev
+      }
+      const updated = prev.map((item) => (item.id === id ? { ...item, zIndex: nextZ } : item))
+      return nextZ >= MAX_CARD_Z_BEFORE_COMPACT ? normalizeZIndices(updated) : updated
+    })
   }, [])
 
   const clearBoard = useCallback(() => {
@@ -374,7 +410,7 @@ export function useBoard() {
         id: newId,
         x: (original.x || 0) + 24,
         y: (original.y || 0) + 24,
-        zIndex: Date.now(),
+        zIndex: nextZIndex(itemsRef.current),
       }
       if (newMediaId) {
         copy.mediaId = newMediaId
@@ -386,7 +422,10 @@ export function useBoard() {
         delete copy.src
       }
       clearHistory() // membership change
-      setItems((prev) => [...prev, copy])
+      setItems((prev) => {
+        const next = [...prev, { ...copy, zIndex: nextZIndex(prev) }]
+        return nextZIndex(prev) >= MAX_CARD_Z_BEFORE_COMPACT ? normalizeZIndices(next) : next
+      })
       return copy
     },
     [clearHistory],
@@ -418,21 +457,23 @@ export function useBoard() {
     async (rawItems) => {
       if (!Array.isArray(rawItems)) throw new Error('Invalid layout: items is not an array')
       // Clamp geometry + drop unknown types / id-less entries so an
-      // untrusted file can never place an unrenderable or off-screen card.
-      const newItems = normalizeItems(rawItems)
+      // untrusted file can never place an unrenderable or off-screen card,
+      // then compact z-indices so imported legacy timestamps never cover UI.
+      const newItems = normalizeZIndices(normalizeItems(rawItems))
       clearHistory() // membership change
       const token = ++importTokenRef.current
 
+      const currentItems = itemsRef.current
       const newMediaIds = new Set(newItems.map((it) => it && it.mediaId).filter(Boolean))
-      const orphanIds = items
+      const orphanIds = currentItems
         .filter((it) => it.mediaId && !newMediaIds.has(it.mediaId))
         .map((it) => it.mediaId)
 
-      items.forEach((it) => revokeIfBlob(it.src))
+      currentItems.forEach((it) => revokeIfBlob(it.src))
 
       await Promise.all(orphanIds.map((id) => deleteBlob(id).catch(() => {})))
 
-      setItems(newItems.map((it) => ({ ...it, zIndex: it.zIndex || Date.now() })))
+      setItems(newItems)
 
       const updates = await hydrateMediaSrcs(newItems)
       if (token !== importTokenRef.current) {
@@ -443,7 +484,7 @@ export function useBoard() {
         setItems((prev) => prev.map((it) => (updates[it.id] ? { ...it, src: updates[it.id] } : it)))
       }
     },
-    [items, clearHistory],
+    [clearHistory],
   )
 
   return {

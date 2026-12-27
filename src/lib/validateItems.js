@@ -52,3 +52,22 @@ export function normalizeItems(items) {
   }
   return out
 }
+
+// Map item z-indices onto small sequential integers (1..N) while preserving
+// their relative stacking order. Legacy versions persisted `Date.now()` as
+// `zIndex`, which exceeds CSS's 32-bit cap (2,147,483,647) and forced every
+// card to paint on top of the toolbar, dialogs, and toast notifications.
+export function normalizeZIndices(items) {
+  if (!Array.isArray(items) || items.length === 0) return []
+  const indexed = items.map((item, idx) => ({
+    idx,
+    z: Number.isFinite(item?.zIndex) ? item.zIndex : idx + 1,
+  }))
+  indexed.sort((a, b) => (a.z !== b.z ? a.z - b.z : a.idx - b.idx))
+  const rank = new Map()
+  indexed.forEach((entry, order) => rank.set(entry.idx, order + 1))
+  return items.map((item, idx) => {
+    const nextZ = rank.get(idx)
+    return item.zIndex === nextZ ? item : { ...item, zIndex: nextZ }
+  })
+}

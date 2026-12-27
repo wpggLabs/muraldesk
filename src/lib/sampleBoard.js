@@ -37,23 +37,72 @@ const SAMPLE_IMAGE_SRC = 'data:image/svg+xml;utf8,' + encodeURIComponent(SAMPLE_
 // have to thread positional args through.
 export function buildSampleItems(opts = {}) {
   const { minimal = false, offsetX = 0, offsetY = 0 } = opts
-  const baseZ = Date.now()
 
   if (minimal) {
     // Center on the current viewport (which equals the display in
-    // Desktop Mode). Fallback values keep this safe in non-browser
-    // environments (e.g. SSR, tests).
+    // Desktop Mode) without overlapping cards or clipping off narrow
+    // mobile screens. Fallback values keep this safe in SSR/tests.
     const vw = typeof window !== 'undefined' ? window.innerWidth : 1280
     const vh = typeof window !== 'undefined' ? window.innerHeight : 800
-    const cx = vw / 2
-    const cy = vh / 2
+    const pad = 16
+    const gap = 20
 
-    const imgW = 280,
-      imgH = 200
-    const linkW = 260,
-      linkH = 160
-    const noteW = 200,
-      noteH = 110
+    if (vw < 640) {
+      const cardW = Math.max(200, Math.min(320, vw - pad * 2))
+      const x = Math.max(pad, Math.round((vw - cardW) / 2))
+      const imgH = 168
+      const linkH = 164
+      const noteH = 104
+      const topY = 128
+      return [
+        {
+          id: createId(),
+          type: 'image',
+          src: SAMPLE_IMAGE_SRC,
+          label: 'Sample image',
+          x,
+          y: topY,
+          width: cardW,
+          height: imgH,
+          zIndex: 1,
+        },
+        {
+          id: createId(),
+          type: 'link',
+          url: 'https://en.wikipedia.org/wiki/Mood_board',
+          title: 'What is a mood board?',
+          description: 'Visual collections that capture aesthetic and creative direction.',
+          x,
+          y: topY + imgH + gap,
+          width: cardW,
+          height: linkH,
+          zIndex: 2,
+        },
+        {
+          id: createId(),
+          type: 'note',
+          text: 'Sample note',
+          x,
+          y: topY + imgH + gap + linkH + gap,
+          width: cardW,
+          height: noteH,
+          color: '#2a2a3a',
+          zIndex: 3,
+        },
+      ]
+    }
+
+    const availW = Math.max(460, vw - pad * 2 - gap)
+    const imgW = Math.min(280, Math.round(availW * 0.52))
+    const linkW = Math.min(260, availW - imgW)
+    const imgH = 200
+    const linkH = 176
+    const noteW = Math.min(220, vw - pad * 2)
+    const noteH = 110
+    const rowW = imgW + gap + linkW
+    const totalH = imgH + gap + noteH
+    const startX = Math.max(pad, Math.round((vw - rowW) / 2))
+    const startY = Math.max(108, Math.round((vh - totalH) / 2))
 
     return [
       {
@@ -61,12 +110,11 @@ export function buildSampleItems(opts = {}) {
         type: 'image',
         src: SAMPLE_IMAGE_SRC,
         label: 'Sample image',
-        // Slightly left of and above center.
-        x: Math.max(20, Math.round(cx - imgW - 20)),
-        y: Math.max(20, Math.round(cy - imgH - 20)),
+        x: startX,
+        y: startY,
         width: imgW,
         height: imgH,
-        zIndex: baseZ + 1,
+        zIndex: 1,
       },
       {
         id: createId(),
@@ -74,24 +122,22 @@ export function buildSampleItems(opts = {}) {
         url: 'https://en.wikipedia.org/wiki/Mood_board',
         title: 'What is a mood board?',
         description: 'Visual collections that capture aesthetic and creative direction.',
-        // Slightly right of and above center.
-        x: Math.max(20, Math.round(cx + 20)),
-        y: Math.max(20, Math.round(cy - linkH - 20)),
+        x: startX + imgW + gap,
+        y: startY + Math.round((imgH - linkH) / 2),
         width: linkW,
         height: linkH,
-        zIndex: baseZ + 2,
+        zIndex: 2,
       },
       {
         id: createId(),
         type: 'note',
         text: 'Sample note',
-        // Centered horizontally, just below the image/link row.
-        x: Math.max(20, Math.round(cx - noteW / 2)),
-        y: Math.max(20, Math.round(cy + 20)),
+        x: Math.max(pad, Math.round((vw - noteW) / 2)),
+        y: startY + imgH + gap,
         width: noteW,
         height: noteH,
         color: '#2a2a3a',
-        zIndex: baseZ + 3,
+        zIndex: 3,
       },
     ]
   }
@@ -116,13 +162,11 @@ export function buildSampleItems(opts = {}) {
   // classifyLink path the user would hit applies — no special-cased
   // sample data shape.
   //
-  // Z-ordering: each item is +1 above the previous so a freshly-
-  // dropped sample board has a sensible front-to-back order, and
-  // any new user item (which is added with `Date.now()` z-index)
-  // automatically lands on top.
+  // Z-ordering: sequential integers 1..9 so cards always stay below
+  // toolbar/dialog/toast layers (which start at 9000+).
   const COL = { a: 30, b: 440, c: 850 }
   const W = 380
-  const ZB = baseZ
+  const ZB = 0
   const ox = offsetX
   const oy = offsetY
 
