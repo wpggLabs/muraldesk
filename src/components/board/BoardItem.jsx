@@ -1,4 +1,5 @@
 import { memo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Rnd } from 'react-rnd'
 import ImageCard from './ImageCard'
 import VideoCard from './VideoCard'
@@ -294,7 +295,7 @@ function BoardItem({
         }}
         onMouseEnter={() => notifyHover(true)}
         onMouseLeave={() => notifyHover(false)}
-        style={{ zIndex: item.zIndex }}
+        style={{ zIndex: item.zIndex, pointerEvents: 'auto' }}
         minWidth={120}
         minHeight={80}
         bounds="parent"
@@ -455,10 +456,10 @@ function BoardItem({
                 bottom: 1,
                 fontSize: 12,
                 lineHeight: '12px',
-                color: 'rgba(255,255,255,0.5)',
+                color: 'var(--text-muted)',
                 userSelect: 'none',
                 pointerEvents: 'none',
-                opacity: showControls ? 0.6 : 0,
+                opacity: showControls ? 0.7 : 0,
                 transition: 'opacity 0.15s',
                 zIndex: 15,
               }}
@@ -469,9 +470,18 @@ function BoardItem({
         </div>
       </Rnd>
       {guides}
-      {focused && item.type !== 'note' && item.type !== 'folder' && (
-        <FocusOverlay isElectron={isElectron} onExit={onExitFocus} renderContent={renderContent} />
-      )}
+      {focused &&
+        item.type !== 'note' &&
+        item.type !== 'folder' &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <FocusOverlay
+            isElectron={isElectron}
+            onExit={onExitFocus}
+            renderContent={renderContent}
+          />,
+          document.body,
+        )}
     </>
   )
 }
@@ -624,15 +634,16 @@ function IconBtn({ children, onClick, title, highlight, danger }) {
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => setHov(false)}
       title={title}
+      aria-label={title}
       style={{
         background: bg,
         color,
         border: 'none',
         borderRadius: 5,
-        width: 20,
-        height: 18,
-        fontSize: 10,
-        lineHeight: '18px',
+        width: 24,
+        height: 22,
+        fontSize: 11,
+        lineHeight: '22px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',

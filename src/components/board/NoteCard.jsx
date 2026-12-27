@@ -1,6 +1,13 @@
 import { useState, useRef, useEffect } from 'react'
 
 const NOTE_COLORS = ['#2a2a3a', '#2d2a1a', '#1a2a2a', '#2a1a2d', '#1a2d1a']
+const NOTE_COLOR_NAMES = {
+  '#2a2a3a': 'Slate',
+  '#2d2a1a': 'Amber',
+  '#1a2a2a': 'Teal',
+  '#2a1a2d': 'Plum',
+  '#1a2d1a': 'Forest',
+}
 
 // Pick a readable text color for a given note background. Notes with no
 // `item.color` (the new theme-aware default) use the theme's
@@ -132,17 +139,25 @@ export default function NoteCard({ item, onUpdate, hovered }) {
         }}
       >
         {NOTE_COLORS.map((c) => (
-          <div
+          <button
             key={c}
+            type="button"
             data-muraldesk-interactive="true"
             onClick={() => onUpdate(item.id, { color: c })}
-            title="Note color"
+            title={`Note color: ${NOTE_COLOR_NAMES[c] || c}`}
+            aria-label={`Set note color to ${NOTE_COLOR_NAMES[c] || c}`}
+            aria-pressed={item.color === c}
             style={{
-              width: 11,
-              height: 11,
+              width: 13,
+              height: 13,
+              padding: 0,
               borderRadius: '50%',
               background: c,
-              border: item.color === c ? '1.5px solid #fff' : '1.5px solid rgba(255,255,255,0.25)',
+              border:
+                item.color === c
+                  ? '1.5px solid var(--accent)'
+                  : '1.5px solid rgba(255,255,255,0.28)',
+              boxShadow: item.color === c ? '0 0 0 1px #fff inset' : 'none',
               cursor: 'pointer',
             }}
           />

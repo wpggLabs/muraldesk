@@ -71,6 +71,11 @@
   --btn-hover-strong: rgba(255, 255, 255, 0.14);
   --btn-idle: rgba(255, 255, 255, 0.04);
 
+  /* Canvas ambient grid & subtle glows (web/PWA only). */
+  --canvas-grid: rgba(255, 255, 255, 0.022);
+  --canvas-glow-1: rgba(108, 99, 255, 0.05);
+  --canvas-glow-2: rgba(62, 207, 142, 0.035);
+
   /* Note default (used when item.color is unset — i.e. the note was
      added after this feature shipped, see App.jsx handleAddNote). The
      5 explicit color swatches in NoteCard.jsx are deliberately NOT
@@ -135,6 +140,10 @@ html[data-theme='light'] {
   --btn-hover: rgba(0, 0, 0, 0.06);
   --btn-hover-strong: rgba(0, 0, 0, 0.12);
   --btn-idle: rgba(0, 0, 0, 0.03);
+
+  --canvas-grid: rgba(0, 0, 0, 0.04);
+  --canvas-glow-1: rgba(108, 99, 255, 0.06);
+  --canvas-glow-2: rgba(62, 207, 142, 0.05);
 
   --note-bg-default: #fff8c8;
   --note-text-default: #1a1a22;
@@ -263,5 +272,16 @@ textarea {
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

@@ -134,6 +134,7 @@ function Toolbar(
   //     (<1500px) so widescreen browsers keep the full inline pill row.
   // The resize listener keeps the web case live as the user resizes.
   const COMPACT_BREAKPOINT_PX = 1500
+  const MOBILE_BREAKPOINT_PX = 640
   const [viewportW, setViewportW] = useState(
     typeof window !== 'undefined' ? window.innerWidth : 1920,
   )
@@ -146,6 +147,7 @@ function Toolbar(
     return () => window.removeEventListener('resize', onResize)
   }, [])
   const compact = isElectron || desktopMode || viewportW < COMPACT_BREAKPOINT_PX
+  const isMobile = !isElectron && viewportW < MOBILE_BREAKPOINT_PX
   // Auto-close the More popover whenever we leave compact mode (e.g.
   // user clicks Exit Desktop), and install a global click-outside +
   // Escape listener while open. The popover itself stops propagation.
@@ -169,6 +171,21 @@ function Toolbar(
       document.removeEventListener('keydown', onKey)
     }
   }, [moreOpen])
+
+  // Close the Add-a-link dialog on Escape (capture phase so App's global Esc
+  // handler does not also deselect a card or exit Desktop Mode).
+  useEffect(() => {
+    if (!linkDialog) return
+    function onKey(e) {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        setLinkDialog(false)
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [linkDialog])
 
   // Imperative handle: lets App.jsx open the file pickers and the link
   // dialog from keyboard shortcuts (Ctrl+Shift+I / V / L) without
@@ -554,7 +571,12 @@ function Toolbar(
           left: '50%',
           transform: 'translateX(-50%)',
           zIndex: 9999,
-          padding: '14px 14px 18px',
+          width: 'max-content',
+          maxWidth: '100vw',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          padding: isMobile ? '10px 8px 14px' : '14px 14px 18px',
           pointerEvents: fullyHidden ? 'none' : 'auto',
         }}
       >
@@ -562,18 +584,18 @@ function Toolbar(
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: 1,
+            gap: isMobile ? 2 : 1,
             background: 'var(--surface-glass-strong)',
             border: '1px solid var(--border)',
-            borderRadius: 'var(--radius-pill)',
-            padding: '5px 7px',
-            boxShadow: '0 12px 40px rgba(0,0,0,0.55), 0 1px 0 rgba(255,255,255,0.04) inset',
+            borderRadius: isMobile ? 'var(--radius-lg)' : 'var(--radius-pill)',
+            padding: isMobile ? '5px 6px' : '5px 7px',
+            boxShadow: '0 12px 40px rgba(0,0,0,0.45), 0 1px 0 rgba(255,255,255,0.04) inset',
             backdropFilter: 'blur(18px) saturate(180%)',
             WebkitBackdropFilter: 'blur(18px) saturate(180%)',
-            maxWidth: 'calc(100vw - 32px)',
-            flexWrap: 'wrap',
+            maxWidth: isMobile ? 'calc(100vw - 16px)' : 'calc(100vw - 32px)',
+            flexWrap: isMobile ? 'nowrap' : 'wrap',
             justifyContent: 'center',
-            opacity: fullyHidden ? 0 : dim ? 0.36 : 1,
+            opacity: fullyHidden ? 0 : dim ? 0.82 : 1,
             transform: fullyHidden ? 'translateY(-14px)' : 'translateY(0)',
             transition:
               'opacity var(--t-med) var(--ease-out), transform var(--t-med) var(--ease-out)',
@@ -613,10 +635,20 @@ function Toolbar(
             </span>
           )}
 
-          <PillBtn icon="🖼" label="Image" onClick={() => imageInputRef.current?.click()} />
-          <PillBtn icon="🎬" label="Video" onClick={() => videoInputRef.current?.click()} />
-          <PillBtn icon="📝" label="Note" onClick={onAddNote} />
-          <PillBtn icon="🔗" label="Link" onClick={() => setLinkDialog(true)} />
+          <PillBtn
+            icon="🖼"
+            label="Image"
+            compact={isMobile}
+            onClick={() => imageInputRef.current?.click()}
+          />
+          <PillBtn
+            icon="🎬"
+            label="Video"
+            compact={isMobile}
+            onClick={() => videoInputRef.current?.click()}
+          />
+          <PillBtn icon="📝" label="Note" compact={isMobile} onClick={onAddNote} />
+          <PillBtn icon="🔗" label="Link" compact={isMobile} onClick={() => setLinkDialog(true)} />
           {/* Folder cards are Electron-only: the web build has no real
               filesystem access, so the pill never renders there. Drag &
               drop from Explorer is the other entry point. */}
@@ -629,9 +661,9 @@ function Toolbar(
             />
           )}
 
-          <Divider />
+          {!isMobile && <Divider />}
 
-          <PillBtn icon="✨" label="Sample" onClick={onSampleBoard} />
+          <PillBtn icon="✨" label="Sample" compact={isMobile} onClick={onSampleBoard} />
 
           {/* ---------------- Advanced cluster ---------------------------
             In compact mode (Electron Desktop Mode) every pill below
@@ -650,8 +682,11 @@ function Toolbar(
               <PillBtn
                 icon="⋯"
                 label="More"
+                compact={isMobile}
                 onClick={() => setMoreOpen((v) => !v)}
                 active={moreOpen}
+                ariaExpanded={moreOpen}
+                ariaControls="muraldesk-more-panel"
                 title="More board actions"
               />
             </span>
@@ -726,23 +761,26 @@ function Toolbar(
         {compact && moreOpen && (
           <div
             ref={morePanelRef}
+            id="muraldesk-more-panel"
+            role="region"
+            aria-label="More board actions"
             data-muraldesk-interactive="true"
             onMouseDown={(e) => e.stopPropagation()}
             style={{
-              marginTop: 6,
+              marginTop: 8,
               display: 'flex',
               flexWrap: 'wrap',
               justifyContent: 'center',
               alignItems: 'center',
-              gap: 1,
-              padding: '5px 7px',
+              gap: 4,
+              padding: '8px 10px',
               background: 'var(--surface-glass-strong)',
               border: '1px solid var(--border)',
-              borderRadius: 'var(--radius-pill)',
-              boxShadow: '0 12px 40px rgba(0,0,0,0.55), 0 1px 0 rgba(255,255,255,0.04) inset',
+              borderRadius: 'var(--radius-lg)',
+              boxShadow: '0 12px 40px rgba(0,0,0,0.45), 0 1px 0 rgba(255,255,255,0.04) inset',
               backdropFilter: 'blur(18px) saturate(180%)',
               WebkitBackdropFilter: 'blur(18px) saturate(180%)',
-              maxWidth: 'min(92vw, 760px)',
+              maxWidth: 'min(calc(100vw - 24px), 680px)',
               animation: 'muraldesk-overlay-in 160ms var(--ease-out) both',
               WebkitAppRegion: 'no-drag',
             }}
@@ -755,9 +793,13 @@ function Toolbar(
       {linkDialog && (
         <div
           data-muraldesk-interactive="true"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="muraldesk-link-dialog-title"
           style={{
             position: 'fixed',
             inset: 0,
+            padding: 16,
             // Above the toolbar pill (z:9999) so the dialog always
             // wins clicks even when the toolbar is force-shown.
             zIndex: 99999,
@@ -778,8 +820,8 @@ function Toolbar(
               background: 'var(--surface)',
               border: '1px solid var(--border-strong)',
               borderRadius: 'var(--radius-lg)',
-              padding: 22,
-              width: 380,
+              padding: 20,
+              width: 'min(400px, calc(100vw - 32px))',
               display: 'flex',
               flexDirection: 'column',
               gap: 14,
@@ -788,11 +830,15 @@ function Toolbar(
             }}
           >
             <div>
-              <div style={{ fontWeight: 600, fontSize: 15, letterSpacing: -0.1, marginBottom: 4 }}>
+              <div
+                id="muraldesk-link-dialog-title"
+                style={{ fontWeight: 600, fontSize: 15, letterSpacing: -0.1, marginBottom: 4 }}
+              >
                 Add a link
               </div>
-              <div style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                Paste a URL — YouTube, an image, a video, or any web page.
+              <div style={{ color: 'var(--text-muted)', fontSize: 12, lineHeight: 1.45 }}>
+                Paste an http(s) URL — YouTube, Vimeo, SoundCloud, Spotify, CodePen, direct images
+                or videos, or any web page.
               </div>
             </div>
             <input

@@ -28,6 +28,8 @@ export function PillBtn({
   compact,
   title,
   disabled,
+  ariaExpanded,
+  ariaControls,
 }) {
   const [hov, setHov] = useState(false)
   const bg = active
@@ -56,21 +58,25 @@ export function PillBtn({
       title={title || label}
       aria-label={label}
       aria-pressed={active ? 'true' : undefined}
+      aria-expanded={ariaExpanded}
+      aria-controls={ariaControls}
       style={{
         background: bg,
         color,
         border: 'none',
         borderRadius: 'var(--radius-pill)',
-        padding: compact ? '5px 9px' : '5px 11px',
+        padding: compact ? '6px 10px' : '5px 11px',
+        minHeight: 30,
         fontSize: 12.5,
         fontWeight: 500,
         letterSpacing: 0.05,
         display: 'flex',
         alignItems: 'center',
+        justifyContent: 'center',
         gap: compact ? 0 : 6,
         transition: 'background var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out)',
         whiteSpace: 'nowrap',
-        opacity: disabled ? 0.4 : 1,
+        opacity: disabled ? 0.5 : 1,
         cursor: disabled ? 'default' : 'pointer',
         // Opt this clickable button OUT of the toolbar's window-drag
         // region. Without this, in the Electron frameless build the

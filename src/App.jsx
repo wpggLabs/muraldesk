@@ -50,6 +50,7 @@ export default function App() {
   // of that component. Toolbar exposes this surface via
   // useImperativeHandle.
   const toolbarRef = useRef(null)
+  const boardLayerRef = useRef(null)
 
   // Toolbar visibility override driven by Ctrl+Shift+T (Electron only).
   //   null   → auto (existing reveal-zone / hover / dialog logic)
@@ -363,11 +364,14 @@ export default function App() {
         toast('That is not a folder that muraldesk can pin.', { variant: 'error' })
         return
       }
-      const lower = folderPath.toLowerCase()
+      const isWin = bridge.platform === 'win32'
+      const normKey = isWin ? folderPath.toLowerCase() : folderPath
       if (
         itemsRef.current.some(
           (i) =>
-            i.type === 'folder' && typeof i.path === 'string' && i.path.toLowerCase() === lower,
+            i.type === 'folder' &&
+            typeof i.path === 'string' &&
+            (isWin ? i.path.toLowerCase() : i.path) === normKey,
         )
       ) {
         toast(`"${info.name}" is already pinned.`, { variant: 'warn' })
@@ -441,30 +445,24 @@ export default function App() {
     if (p) await pinFolder(p)
   }, [pinFolder])
 
-  // Drag-and-drop from Explorer (Electron only): folders pin as folder
-  // cards; image/video files become media cards via the existing
-  // addMediaItem path; anything else is skipped with a note.
+  // Drag-and-drop from the OS file manager:
+  //   - Electron: folders pin as folder cards; image/video files become media cards.
+  //   - Web/PWA:  image/video files become media cards (matching EmptyState copy).
   //
-  // Click-through wrinkle: an OS (OLE) drop never reaches a window that
-  // is ignoring mouse events, so on dragenter we force click-through OFF
-  // for the duration of the drag and show a drop overlay. The
-  // click-through hook's next cursor hit-test restores normal behavior
-  // after the drag ends.
+  // Click-through wrinkle (Electron): an OS (OLE) drop never reaches a window
+  // that is ignoring mouse events, so on dragenter we force click-through OFF
+  // for the duration of the drag and show a drop overlay.
   const [dropActive, setDropActive] = useState(false)
   useEffect(() => {
-    if (!isElectron) return undefined
-    const bridge = window.muraldesk
+    const bridge = isElectron ? window.muraldesk : null
     let depth = 0
     const DRAG_TOKEN = 'drag-drop'
-    // Force click-through OFF for the whole drag via the same mechanism
-    // modals use (single source of truth in useElectronClickThrough) —
-    // an OS/OLE drop never reaches a window that's ignoring mouse events,
-    // and calling setIgnoreMouseEvents directly here would desync the
-    // hook's internal state. clearForce() is idempotent.
-    const setForce = (active) =>
+    const setForce = (active) => {
+      if (!isElectron) return
       window.dispatchEvent(
         new CustomEvent('muraldesk:force-interactive', { detail: { active, token: DRAG_TOKEN } }),
       )
+    }
     const hasFiles = (e) =>
       !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')
     const onDragEnter = (e) => {
@@ -502,7 +500,10 @@ export default function App() {
         let offset = 0
         for (const file of files) {
           const p = bridge?.getPathForFile?.(file)
-          const pos = { x: dropX + offset, y: dropY + offset }
+          const pos = {
+            x: Math.max(16, Math.min(window.innerWidth - 160, dropX + offset)),
+            y: Math.max(72, Math.min(window.innerHeight - 120, dropY + offset)),
+          }
           const info = p ? await bridge.folderInfo(p) : null
           if (info?.isDirectory) {
             // Sequential awaits so each folder's confirm dialog opens after
@@ -519,14 +520,16 @@ export default function App() {
               ...pos,
             })
           } else {
-            toast(`"${file.name}" skipped — drop folders, images, or videos.`, { variant: 'warn' })
+            toast(
+              isElectron
+                ? `"${file.name}" skipped — drop folders, images, or videos.`
+                : `"${file.name}" skipped — drop images or videos.`,
+              { variant: 'warn' },
+            )
           }
           offset += 28
         }
       } finally {
-        // Release the drag force-interactive only after all drops (and
-        // their confirm dialogs) have settled. Each open dialog also holds
-        // its own force token, so click-through stays off throughout.
         setForce(false)
       }
     }
@@ -658,15 +661,16 @@ export default function App() {
   })
 
   // Click on empty canvas deselects.
+  const handleOpenShortcuts = useCallback(() => setShortcutsOpen(true), [])
   function handleCanvasMouseDown(e) {
-    if (e.target === e.currentTarget) setSelectedId(null)
+    if (e.target === e.currentTarget || e.target === boardLayerRef.current) setSelectedId(null)
   }
 
   // In Electron transparent-overlay mode we paint NOTHING on the canvas
   // background — no bg color, no ambient gradients, no grid, no empty-
   // state hero. Only pinned items and the floating toolbar are visible
-  // on top of the user's desktop. The web/PWA build keeps the original
-  // dark canvas with its decorative layers and onboarding hero.
+  // on top of the user's desktop. The web/PWA build keeps the themed
+  // canvas with its subtle grid and first-run workspace hint.
   return (
     <div
       onMouseDown={handleCanvasMouseDown}
@@ -687,8 +691,8 @@ export default function App() {
               position: 'absolute',
               inset: 0,
               backgroundImage: `
-                radial-gradient(circle at 20% 30%, rgba(108,99,255,0.04) 0%, transparent 60%),
-                radial-gradient(circle at 80% 70%, rgba(62,207,142,0.03) 0%, transparent 60%)
+                radial-gradient(circle at 20% 30%, var(--canvas-glow-1) 0%, transparent 60%),
+                radial-gradient(circle at 80% 70%, var(--canvas-glow-2) 0%, transparent 60%)
               `,
               pointerEvents: 'none',
             }}
@@ -699,8 +703,8 @@ export default function App() {
               position: 'absolute',
               inset: 0,
               backgroundImage: `
-                linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px)
+                linear-gradient(var(--canvas-grid) 1px, transparent 1px),
+                linear-gradient(90deg, var(--canvas-grid) 1px, transparent 1px)
               `,
               backgroundSize: '40px 40px',
               pointerEvents: 'none',
@@ -714,42 +718,54 @@ export default function App() {
       )}
 
       {/*
-        Items render directly into the root canvas so react-rnd's bounds="parent"
-        is the full viewport. No wrapper container = no reduced draggable area.
-        We forward mouse-down on empty canvas via the root element above.
+        Dedicated stacking context (zIndex: 1, isolation: isolate) guarantees
+        cards can never paint above the toolbar (9999), Focus overlay (9990,
+        portaled to document.body), dialogs (99999), or toasts (100001).
+        react-rnd's bounds="parent" still spans the full viewport.
       */}
-      {items.map((item) => (
-        // Per-item boundary: a single malformed card (bad imported data,
-        // a broken embed) fails silently (fallback={null}) instead of
-        // crashing the whole board. We log which item id died for
-        // local debugging.
-        <ErrorBoundary
-          key={item.id}
-          fallback={null}
-          onError={(err) => console.error(`[muraldesk] Item ${item.id} failed to render:`, err)}
-        >
-          <BoardItem
-            item={item}
-            selected={selectedId === item.id}
-            onUpdate={updateItem}
-            onRemove={handleRemoveItem}
-            onFocus={bringToFront}
-            onSelect={setSelectedId}
-            onDuplicate={duplicateItem}
-            onHoverChange={handleItemHoverChange}
-            snap={snap}
-            snapGrid={snapGrid}
-            boardOpacity={boardOpacity}
-            focused={focusedItemId === item.id}
-            // BoardItem itself skips Focus mode for notes (both on
-            // double-click and in the overlay), so the same stable
-            // callback is safe to pass for every item type.
-            onRequestFocus={handleRequestFocus}
-            onExitFocus={handleExitFocus}
-            isElectron={isElectron}
-          />
-        </ErrorBoundary>
-      ))}
+      <div
+        ref={boardLayerRef}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          zIndex: 1,
+          isolation: 'isolate',
+          pointerEvents: 'none',
+        }}
+      >
+        {items.map((item) => (
+          // Per-item boundary: a single malformed card (bad imported data,
+          // a broken embed) fails silently (fallback={null}) instead of
+          // crashing the whole board. We log which item id died for
+          // local debugging.
+          <ErrorBoundary
+            key={item.id}
+            fallback={null}
+            onError={(err) => console.error(`[muraldesk] Item ${item.id} failed to render:`, err)}
+          >
+            <BoardItem
+              item={item}
+              selected={selectedId === item.id}
+              onUpdate={updateItem}
+              onRemove={handleRemoveItem}
+              onFocus={bringToFront}
+              onSelect={setSelectedId}
+              onDuplicate={duplicateItem}
+              onHoverChange={handleItemHoverChange}
+              snap={snap}
+              snapGrid={snapGrid}
+              boardOpacity={boardOpacity}
+              focused={focusedItemId === item.id}
+              // BoardItem itself skips Focus mode for notes (both on
+              // double-click and in the overlay), so the same stable
+              // callback is safe to pass for every item type.
+              onRequestFocus={handleRequestFocus}
+              onExitFocus={handleExitFocus}
+              isElectron={isElectron}
+            />
+          </ErrorBoundary>
+        ))}
+      </div>
 
       <Toolbar
         ref={toolbarRef}
@@ -790,7 +806,7 @@ export default function App() {
         onMinimizeWindow={handleMinimize}
         onCloseWindow={handleClose}
         manualOverride={manualToolbarOverride}
-        onOpenShortcuts={() => setShortcutsOpen(true)}
+        onOpenShortcuts={handleOpenShortcuts}
       />
 
       {/* Drop overlay — visible while an Explorer drag is over the window.
@@ -826,7 +842,8 @@ export default function App() {
               boxShadow: 'var(--shadow)',
             }}
           >
-            Drop to pin — folders hide from the desktop, images &amp; videos become cards
+            Drop to pin — {isElectron ? 'folders hide from the desktop, ' : ''}images &amp; videos
+            become cards
           </div>
         </div>
       )}

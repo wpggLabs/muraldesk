@@ -1,9 +1,8 @@
 // muraldesk service worker — basic app-shell cache for installability
 // and offline reload. Bumps cache name on every release.
 const CACHE_PREFIX = 'muraldesk-shell-'
-// Bumped to v3 for deploy-path-agnostic shell paths (GitHub Pages sub-path).
-// Old caches are wiped in the activate handler below.
-const CACHE_NAME = `${CACHE_PREFIX}v3`
+// Bumped to v4 to drop stale caches on recovery and cache local font files.
+const CACHE_NAME = `${CACHE_PREFIX}v4`
 
 // Deploy base, derived from the service worker's own location, so the shell
 // works both at a domain root ('/') and under a project sub-path
@@ -67,6 +66,8 @@ function isCacheableAsset(url) {
     p.endsWith('.ico') ||
     p.endsWith('.woff') ||
     p.endsWith('.woff2') ||
+    p.endsWith('.otf') ||
+    p.endsWith('.ttf') ||
     p.endsWith('.webmanifest')
   )
 }
