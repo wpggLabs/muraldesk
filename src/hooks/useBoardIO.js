@@ -39,18 +39,35 @@ function downloadJson(json, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 0)
 }
 
-// Drop unsafe protocols on link items so an imported javascript:/data:
-// URL can never become a clickable href.
+// Drop unsafe protocols on imported link / image / video items so a
+// javascript:, data:text/html, or file: URL can never enter the board.
+// Note: data:image/ is preserved for image cards (used by the sample board's
+// inline SVG gradient).
 function sanitizeLinks(arr) {
   return arr.map((it) => {
-    if (it && it.type === 'link' && typeof it.url === 'string') {
+    if (!it || typeof it !== 'object') return it
+    if (it.type === 'link' && typeof it.url === 'string') {
+      const trimmed = it.url.trim()
       try {
-        const proto = new URL(it.url).protocol
+        const proto = new URL(trimmed).protocol
         if (proto !== 'http:' && proto !== 'https:') {
           return { ...it, url: '' }
         }
+        return trimmed === it.url ? it : { ...it, url: trimmed }
       } catch {
         return { ...it, url: '' }
+      }
+    }
+    if ((it.type === 'image' || it.type === 'video') && typeof it.src === 'string') {
+      const trimmed = it.src.trim()
+      if (it.type === 'image' && /^data:image\//i.test(trimmed)) return it
+      try {
+        const proto = new URL(trimmed).protocol
+        if (proto !== 'http:' && proto !== 'https:' && proto !== 'blob:') {
+          return { ...it, src: '' }
+        }
+      } catch {
+        return { ...it, src: '' }
       }
     }
     return it

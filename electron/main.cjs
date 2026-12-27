@@ -385,8 +385,9 @@ function saveHiddenManifest(list) {
       fs.rmSync(HIDDEN_MANIFEST, { force: true })
       return
     }
-    // UTF-16LE with BOM: the one encoding Unicode NSIS FileRead decodes
-    // natively, so non-ASCII folder names survive the uninstall restore.
+    // UTF-16LE with BOM: read by Unicode NSIS FileReadUTF16LE in
+    // build/installer.nsh (which also skips the BOM), so non-ASCII folder
+    // names survive the uninstall restore.
     fs.writeFileSync(HIDDEN_MANIFEST, '\uFEFF' + list.join('\r\n') + '\r\n', 'utf16le')
   } catch (err) {
     console.warn('muraldesk: could not persist hidden-folders manifest.', err)
@@ -396,7 +397,17 @@ function saveHiddenManifest(list) {
 // Directories that must never be hidden no matter what gets dropped:
 // drive roots plus every special directory Electron knows about. All
 // comparisons use the normalized form.
-function isProtectedDirectory(p) {
+// Resolve symlinks/junctions so a link inside a user folder cannot bypass
+// protected-directory checks (returns null if resolution fails).
+function resolveRealPath(p) {
+  try {
+    return fs.realpathSync(p)
+  } catch {
+    return null
+  }
+}
+
+function isProtectedPathExact(p) {
   const n = normalizeFsPath(p)
   if (/^[a-z]:[\\/]?$/i.test(n) || n === '/') return true
   const names = [
@@ -419,6 +430,13 @@ function isProtectedDirectory(p) {
       /* path type unsupported on this platform; ignore */
     }
   }
+  return false
+}
+
+function isProtectedDirectory(p) {
+  if (isProtectedPathExact(p)) return true
+  const real = resolveRealPath(p)
+  if (real && isProtectedPathExact(real)) return true
   return false
 }
 
@@ -670,8 +688,12 @@ function loadWindowState() {
     const parsed = JSON.parse(raw)
     if (typeof parsed !== 'object' || !parsed) return { ...DEFAULT_STATE }
     return {
-      width: Number.isFinite(parsed.width) ? parsed.width : DEFAULT_STATE.width,
-      height: Number.isFinite(parsed.height) ? parsed.height : DEFAULT_STATE.height,
+      width:
+        Number.isFinite(parsed.width) && parsed.width >= 200 ? parsed.width : DEFAULT_STATE.width,
+      height:
+        Number.isFinite(parsed.height) && parsed.height >= 200
+          ? parsed.height
+          : DEFAULT_STATE.height,
       x: Number.isFinite(parsed.x) ? parsed.x : undefined,
       y: Number.isFinite(parsed.y) ? parsed.y : undefined,
       isMaximized: !!parsed.isMaximized,
@@ -932,6 +954,50 @@ function createWindow() {
     }
     return { action: 'deny' }
   })
+
+  // Never allow <webview> tags to attach inside the renderer.
+  win.webContents.on('will-attach-webview', (event) => {
+    event.preventDefault()
+  })
+
+  // Deny invasive OS permissions (camera, mic, geolocation, USB/HID, etc.)
+  // so embedded third-party players cannot prompt for or read host devices.
+  const ALLOWED_PERMISSIONS = new Set(['fullscreen', 'clipboard-sanitized-write'])
+  win.webContents.session.setPermissionRequestHandler((_wc, permission, callback) => {
+    callback(ALLOWED_PERMISSIONS.has(permission))
+  })
+  win.webContents.session.setPermissionCheckHandler((_wc, permission) => {
+    return ALLOWED_PERMISSIONS.has(permission)
+  })
+
+  // Defense-in-depth CSP for packaged file:// builds (dev HMR needs inline
+  // refresh scripts, so skip in dev). Scoped to allow embedded providers and
+  // user-supplied http(s)/data:/blob: media while blocking foreign scripts.
+  if (!isDev) {
+    win.webContents.session.webRequest.onHeadersReceived((details, callback) => {
+      if (!details.url.startsWith('file://')) {
+        callback({ responseHeaders: details.responseHeaders })
+        return
+      }
+      const csp = [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' https: http: data: blob:",
+        "media-src 'self' https: http: data: blob:",
+        "font-src 'self' data:",
+        'frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://w.soundcloud.com https://open.spotify.com https://codepen.io',
+        "object-src 'none'",
+        "base-uri 'self'",
+      ].join('; ')
+      callback({
+        responseHeaders: {
+          ...details.responseHeaders,
+          'Content-Security-Policy': [csp],
+        },
+      })
+    })
+  }
 
   // Compare parsed URL origins so something like
   // `http://localhost:5000.evil.com` cannot masquerade as the dev server.
