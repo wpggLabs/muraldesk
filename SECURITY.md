@@ -32,9 +32,9 @@ Its main trust boundaries:
   `electron-updater` check against this repository's GitHub Releases feed (to
   download new versions). It carries no user data, and it can be disabled from
   the tray (_Startup → Check for updates_), making the app fully network-silent.
-  Note: Windows and Linux installers are currently unsigned (no paid code-signing
-  certificate), so updates rely on HTTPS transport from GitHub Releases rather
-  than Authenticode / notarization signature verification.
+  Windows and Linux installers are currently unsigned (no paid code-signing
+  certificate), so updates rely on HTTPS transport from GitHub Releases and
+  **do not provide cryptographic publisher authentication**.
 - **Folder cards.** The desktop app's only filesystem mutation is flipping the
   OS _hidden_ attribute on folders the user explicitly pins (drag-drop or
   picker, always behind a confirm) — pure metadata; contents, paths, and

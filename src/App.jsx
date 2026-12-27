@@ -9,6 +9,7 @@ import { useTheme } from './hooks/useTheme'
 import { useBoardIO } from './hooks/useBoardIO'
 import { buildSampleItems } from './lib/sampleBoard'
 import { defaultLinkSize } from './lib/linkType'
+import { findOpenSpawnPosition } from './lib/validateItems'
 import BoardItem from './components/board/BoardItem'
 import Toolbar from './components/chrome/Toolbar'
 import EmptyState from './components/chrome/EmptyState'
@@ -43,6 +44,16 @@ export default function App() {
   const { toast, confirm } = useToast()
 
   const [selectedId, setSelectedId] = useState(null)
+  const [viewportSize, setViewportSize] = useState(() => ({
+    width: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    height: typeof window !== 'undefined' ? window.innerHeight : 800,
+  }))
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    const onResize = () => setViewportSize({ width: window.innerWidth, height: window.innerHeight })
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
 
   // Imperative ref into Toolbar so the keyboard shortcuts
   // (Ctrl+Shift+I / V / L) can open the file pickers and link dialog
@@ -253,33 +264,15 @@ export default function App() {
     for (const it of itemsRef.current) unhideFolderItem(it)
   }, [unhideFolderItem])
 
-  // Pick a spawn position for new items. In Desktop Canvas Mode the
-  // BrowserWindow covers the full display, so the default jitter
-  // position (80 + random*200, top-left of the viewport) lands cards
-  // way off in a corner and can clip behind the taskbar / dock. We
-  // center on the viewport instead, with a small random jitter so
-  // consecutive adds don't perfectly overlap. Outside Desktop Mode
-  // we return an empty object so useBoard's existing top-left jitter
-  // is preserved (it's appropriate for the small normal window).
   const spawnPosFor = useCallback(
     (width, height, opts = {}) => {
-      // `opts.center: true` forces center placement even outside Desktop
-      // Mode — used by the Ctrl+Shift+N "Add note near center" shortcut
-      // so a keyboard-spawned note lands predictably regardless of
-      // whether the user is in normal-window mode or Desktop Canvas Mode.
+      const vw = typeof window !== 'undefined' ? window.innerWidth : 1280
+      const vh = typeof window !== 'undefined' ? window.innerHeight : 800
       const wantCenter = desktopMode || !!opts.center
-      if (!wantCenter) return {}
-      if (typeof window === 'undefined') return {}
-      const cx = (window.innerWidth - width) / 2
-      const cy = (window.innerHeight - height) / 2
-      const jx = (Math.random() - 0.5) * 80
-      const jy = (Math.random() - 0.5) * 60
-      // Clamp so even with jitter we never spawn at a negative coord
-      // (which would put the card's drag handle off-screen).
-      return {
-        x: Math.max(20, Math.round(cx + jx)),
-        y: Math.max(20, Math.round(cy + jy)),
-      }
+      const preferred = wantCenter
+        ? { x: (vw - width) / 2, y: (vh - height) / 2 }
+        : { x: 40, y: 108 }
+      return findOpenSpawnPosition(itemsRef.current, width, height, vw, vh, preferred)
     },
     [desktopMode],
   )
@@ -762,6 +755,8 @@ export default function App() {
               onRequestFocus={handleRequestFocus}
               onExitFocus={handleExitFocus}
               isElectron={isElectron}
+              viewportW={viewportSize.width}
+              viewportH={viewportSize.height}
             />
           </ErrorBoundary>
         ))}
@@ -863,7 +858,7 @@ export default function App() {
           role="alert"
           style={{
             position: 'fixed',
-            top: 12,
+            bottom: 18,
             left: '50%',
             transform: 'translateX(-50%)',
             zIndex: 100000,

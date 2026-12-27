@@ -1,8 +1,11 @@
 # muraldesk — Roadmap
 
-The roadmap is intentionally short. muraldesk's value is in being a quiet, local-first mural layer; growth means more _muralness_, not more app surface.
+muraldesk is currently in **maintenance-only mode**: priority goes to security
+patches, runtime currency (Electron & Node LTS), data safety, and critical bug
+fixes. New feature work is paused unless clear user demand warrants it.
 
-Items are grouped by intent, not by sprint. Anything not listed here is explicitly out of scope.
+Items below are grouped by historical intent, not active sprint commitments.
+Anything not listed here is explicitly out of scope.
 
 ---
 

@@ -65,6 +65,8 @@ function BoardItem({
   onRequestFocus,
   onExitFocus,
   isElectron = false,
+  viewportW = 0,
+  viewportH = 0,
 }) {
   const [hovered, setHovered] = useState(false)
   // Live drag/resize state used solely to render the alignment guide
@@ -77,6 +79,17 @@ function BoardItem({
   const [activeRect, setActiveRect] = useState(null)
   const locked = !!item.locked
   const showControls = hovered || selected
+
+  // Non-destructive responsive clamping: keep saved desktop coordinates
+  // untouched in storage while ensuring cards remain reachable on narrower
+  // browser viewports. On viewports where the card already fits, these equal
+  // the raw persisted item values exactly.
+  const displayW = viewportW > 0 ? Math.min(item.width, Math.max(120, viewportW - 16)) : item.width
+  const displayH = viewportH > 0 ? Math.min(item.height, Math.max(80, viewportH - 96)) : item.height
+  const displayX =
+    viewportW > 0 ? Math.min(Math.max(8, item.x), Math.max(8, viewportW - displayW - 8)) : item.x
+  const displayY =
+    viewportH > 0 ? Math.min(Math.max(8, item.y), Math.max(8, viewportH - displayH - 8)) : item.y
 
   // Notify the parent (App) that this card's hover state changed so
   // the floating toolbar can reveal itself when any card is hovered
@@ -93,29 +106,27 @@ function BoardItem({
   // hot-path setState — only the original onUpdate at the end).
   function handleDragStart() {
     if (!snap) return
-    // Seed the guide-line state with the card's current position so
-    // the lines appear immediately on drag start, not after the first
-    // mousemove tick.
-    setActiveRect({ x: item.x, y: item.y, width: item.width, height: item.height })
+    setActiveRect({ x: displayX, y: displayY, width: displayW, height: displayH })
   }
 
   function handleDrag(e, d) {
     if (!snap) return
     setActiveRect((prev) =>
-      prev
-        ? { ...prev, x: d.x, y: d.y }
-        : { x: d.x, y: d.y, width: item.width, height: item.height },
+      prev ? { ...prev, x: d.x, y: d.y } : { x: d.x, y: d.y, width: displayW, height: displayH },
     )
   }
 
   function handleDragStop(e, d) {
     if (snap) setActiveRect(null)
+    // Skip persisting when a simple click left the card at its displayed spot,
+    // so viewing on a narrow viewport never overwrites desktop coordinates.
+    if (d.x === displayX && d.y === displayY) return
     onUpdate(item.id, { x: d.x, y: d.y })
   }
 
   function handleResizeStart() {
     if (!snap) return
-    setActiveRect({ x: item.x, y: item.y, width: item.width, height: item.height })
+    setActiveRect({ x: displayX, y: displayY, width: displayW, height: displayH })
   }
 
   function handleResize(e, dir, ref, delta, pos) {
@@ -130,9 +141,14 @@ function BoardItem({
 
   function handleResizeStop(e, dir, ref, delta, pos) {
     if (snap) setActiveRect(null)
+    const nextW = parseInt(ref.style.width)
+    const nextH = parseInt(ref.style.height)
+    if (nextW === displayW && nextH === displayH && pos.x === displayX && pos.y === displayY) {
+      return
+    }
     onUpdate(item.id, {
-      width: parseInt(ref.style.width),
-      height: parseInt(ref.style.height),
+      width: nextW,
+      height: nextH,
       x: pos.x,
       y: pos.y,
     })
@@ -275,8 +291,8 @@ function BoardItem({
         // transparent canvas becomes click-through.
         className="muraldesk-card-rnd"
         data-muraldesk-interactive="true"
-        position={{ x: item.x, y: item.y }}
-        size={{ width: item.width, height: item.height }}
+        position={{ x: displayX, y: displayY }}
+        size={{ width: displayW, height: displayH }}
         onDragStart={handleDragStart}
         onDrag={handleDrag}
         onDragStop={handleDragStop}

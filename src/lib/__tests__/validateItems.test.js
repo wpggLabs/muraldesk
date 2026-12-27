@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { normalizeItem, normalizeItems, normalizeZIndices } from '../validateItems'
+import {
+  normalizeItem,
+  normalizeItems,
+  normalizeZIndices,
+  findOpenSpawnPosition,
+} from '../validateItems'
 
 describe('normalizeItem', () => {
   it('accepts folder items and preserves their path + hidden flag', () => {
@@ -126,5 +131,32 @@ describe('normalizeZIndices', () => {
   it('returns [] for empty or non-array inputs', () => {
     expect(normalizeZIndices([])).toEqual([])
     expect(normalizeZIndices(null)).toEqual([])
+  })
+})
+
+describe('findOpenSpawnPosition', () => {
+  it('picks preferred spot when unoccupied', () => {
+    const pos = findOpenSpawnPosition([], 220, 180, 1280, 800, { x: 40, y: 108 })
+    expect(pos).toEqual({ x: 40, y: 108 })
+  })
+
+  it('avoids overlapping existing cards when preferred spot is occupied', () => {
+    const existing = [{ x: 40, y: 108, width: 220, height: 180 }]
+    const pos = findOpenSpawnPosition(existing, 220, 180, 1280, 800, { x: 40, y: 108 })
+    const overlaps = !(
+      pos.x + 220 <= existing[0].x ||
+      existing[0].x + existing[0].width <= pos.x ||
+      pos.y + 180 <= existing[0].y ||
+      existing[0].y + existing[0].height <= pos.y
+    )
+    expect(overlaps).toBe(false)
+    expect(pos.x).toBeGreaterThanOrEqual(24)
+    expect(pos.y).toBeGreaterThanOrEqual(104)
+  })
+
+  it('clamps inside narrow mobile viewport', () => {
+    const pos = findOpenSpawnPosition([], 320, 180, 375, 812, { x: 900, y: 600 })
+    expect(pos.x).toBeGreaterThanOrEqual(24)
+    expect(pos.x + 320).toBeLessThanOrEqual(375 - 24)
   })
 })

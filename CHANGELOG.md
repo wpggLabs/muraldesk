@@ -5,12 +5,42 @@ All notable changes to muraldesk are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.2.3] — 2026-12-27
+
+### Licensing
+
+- Removed commercial Vástago Grotesk font binaries (`public/fonts/vastago-grotesk-*.otf`)
+  from the current tree, production builds, and hero banner; switched to the
+  native system UI font stack with zero bundled font binaries and zero external
+  font CDN requests. _(Historical releases v1.0.0–v1.2.2 and earlier commits
+  still contain the old files; history was preserved intentionally.)_
+
+### Changed
+
+- Upgraded **Electron** `43.1.0` → `45.8.2` (Chromium 156, Node 24; raises
+  minimum macOS version to macOS 13 Ventura and stays 64-bit only).
+- Standardized **Node.js 24 LTS** in `.nvmrc`, `package.json` (`engines.node: ">=24"`),
+  CI, and docs.
+- Moved toast notifications and storage-error banners to bottom-center so they
+  never obstruct top toolbar controls.
+- Added deterministic non-overlapping spawn placement (`findOpenSpawnPosition`)
+  for newly added cards.
+- Added non-destructive responsive viewport clamping in `BoardItem` so cards
+  remain reachable on narrow screens without overwriting saved desktop
+  coordinates.
+- Updated empty-state positioning, links (Download, Docs, GitHub), browser vs.
+  desktop capability copy, `index.html` Open Graph/Twitter metadata,
+  `manifest.webmanifest` `id`, web drag-and-drop for images/videos,
+  light-theme canvas grid tokens, `prefers-reduced-motion` support, and
+  accessible button/swatch labels.
+- Updated `README.md`, `PRIVACY.md`, `SECURITY.md`, `docs/PRODUCT.md`,
+  `docs/RELEASE.md`, and `docs/ROADMAP.md` to reflect maintenance-only status,
+  third-party embed network activity, and unsigned auto-update limits.
 
 ### Security
 
 - Patched dependencies within existing major lines (no `--force` downgrades):
-  `electron` `43.1.0` → `43.10.1`, `electron-updater` `6.8.9` → `6.8.12`,
+  `electron` `43.1.0` → `45.8.2`, `electron-updater` `6.8.9` → `6.8.12`,
   `vite` `8.1.4` → `8.4.6`, `vitest` `4.1.10` → `4.1.12`,
   `concurrently` `9.2.3` → `9.2.5`, plus transitive fixes via `npm audit fix`
   (`js-yaml` `4.3.3`, `axios`, `cross-spawn`, `shell-quote`, etc.).
@@ -58,19 +88,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed Node 26 `localStorage` shadowing in Vitest jsdom specs via
   `vitest.setup.js`.
 - Fixed `pinFolder` duplicate check on case-sensitive platforms.
-- Bumped `public/sw.js` cache to `v4` and added `.otf`/`.ttf` to
-  `isCacheableAsset()`.
-
-### Changed
-
-- Updated empty-state positioning, links (Download, Docs, GitHub), browser vs.
-  desktop capability copy, `index.html` Open Graph/Twitter metadata,
-  `manifest.webmanifest` `id`, web drag-and-drop for images/videos,
-  light-theme canvas grid tokens, `prefers-reduced-motion` support, and
-  accessible button/swatch labels.
-- Updated `README.md`, `PRIVACY.md`, `SECURITY.md`, `docs/RELEASE.md`, and
-  `docs/ROADMAP.md` to match verified implementation and GitHub Pages recovery
-  steps; added real dark/light web app screenshots in `docs/assets/`.
+- Bumped `public/sw.js` cache to `muraldesk-shell-v5` to purge older caches.
 
 ## [1.2.2]
 

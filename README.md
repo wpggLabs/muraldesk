@@ -6,7 +6,7 @@
 
 #### A private, local-first visual workspace for your desktop.
 
-[![Electron 43](https://img.shields.io/badge/Electron-43-2B2E3A?logo=electron&logoColor=9FEAF9&style=flat-square)](https://www.electronjs.org/)
+[![Electron 45](https://img.shields.io/badge/Electron-45-2B2E3A?logo=electron&logoColor=9FEAF9&style=flat-square)](https://www.electronjs.org/)
 [![React 18](https://img.shields.io/badge/React-18-20232A?logo=react&logoColor=61DAFB&style=flat-square)](https://react.dev/)
 [![Vite 8](https://img.shields.io/badge/Vite-8-1B1B20?logo=vite&logoColor=FFD028&style=flat-square)](https://vitejs.dev/)
 [![Local-first](https://img.shields.io/badge/Local--first-✓-22A06B?style=flat-square)](#local-first-storage)
@@ -179,7 +179,7 @@ Anything that isn't `http:` or `https:` is stripped before a card is ever create
 - **Layout / metadata** lives in `localStorage` under `muraldesk-board`.
 - **Uploaded media blobs** live in IndexedDB (`muraldesk` / `media`, keyed by UUID).
 - Cross-machine portability is handled by the explicit one-click `.muraldesk.json` backup.
-- The brand wordmark uses **Vastago**, loaded locally from `public/fonts/` — no third-party font CDN.
+- The UI uses the native system font stack — no bundled font binaries and no third-party font CDN.
 
 ---
 
@@ -189,7 +189,7 @@ Anything that isn't `http:` or `https:` is stripped before a card is ever create
 | ------------- | ------------------------------------------------------------------- |
 | Renderer      | React 18 · Vite 8                                                   |
 | Drag / resize | `react-rnd`                                                         |
-| Desktop shell | Electron 43                                                         |
+| Desktop shell | Electron 45 (Chromium 156 · Node 24)                                |
 | Packaging     | electron-builder 26 (Windows NSIS · macOS dmg · Linux AppImage/deb) |
 | Persistence   | `localStorage` (layout) · IndexedDB (media blobs)                   |
 | PWA           | Hand-rolled `manifest.webmanifest` + service worker                 |
@@ -295,8 +295,9 @@ Windows (`.exe`), macOS (`universal` `.dmg` + `.zip`), and Linux (`.AppImage`
 - **Folder-icon hiding is Windows & macOS only.** Linux has no per-folder "hidden" attribute, so on Linux a pinned folder becomes a **visible pointer card** (the card still works; the desktop icon just isn't hidden). The folder is never moved on any OS.
 - **Auto-update runs on Windows & Linux (AppImage).** macOS auto-update requires code signing (out of scope while unsigned) — update macOS by grabbing the latest `.dmg` from Releases.
 - **Uninstall auto-restores hidden folders on Windows only** (via the NSIS uninstaller). On macOS/Linux there's no uninstaller hook, so un-hide first with the tray's _Restore hidden folders_ before removing the app (folders are also recoverable manually — `chflags nohidden` on macOS).
+- **Platform floor (Electron 45).** Windows 10/11 (x64), macOS 13 (Ventura) or newer (universal x64 + arm64), and 64-bit Linux (x86_64). 32-bit Windows/Linux builds and macOS 12 are no longer supported upstream.
+- **Maintenance status.** muraldesk is maintained for security patches, runtime currency, and critical defect fixes rather than active feature expansion.
 - **No cloud sync, by design.** Backup is a manual, explicit step.
-- **Third-party fonts notice.** `public/fonts/vastago-grotesk-*.otf` are currently retained pending maintainer license confirmation; see audit notes before redistributing forks.
 - **Web-version media is per-browser-profile.** IndexedDB is per-origin / per-profile. Use Backup to move between browsers.
 - **Some link previews depend on the target site.** Sites that block embedding via `X-Frame-Options` or `Content-Security-Policy` fall back to a favicon + title card.
 

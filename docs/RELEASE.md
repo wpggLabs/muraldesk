@@ -6,7 +6,7 @@ How to run, build, and ship muraldesk. Intended for contributors and for anyone 
 
 ## Prerequisites
 
-- **Node.js 20.19+** (22.12+ recommended) — required by Vite 8.
+- **Node.js 24 LTS** (pinned in `.nvmrc` and `engines.node: ">=24"`).
 - **npm** (ships with Node).
 - A real desktop OS (Windows, macOS, or Linux) for **Electron** development. The web/PWA build runs anywhere.
 
@@ -94,7 +94,8 @@ npm run build:desktop:dir
 All targets ship **unsigned**: Windows → SmartScreen, macOS → Gatekeeper
 (right-click → Open), Linux AppImage → no prompt. macOS **auto-update requires
 signing**, so unsigned macOS users update by downloading the new `.dmg`. Windows
-and Linux (AppImage) auto-update works unsigned.
+and Linux (AppImage) auto-update downloads over HTTPS from GitHub Releases, but
+**does not provide cryptographic publisher authentication** while unsigned.
 
 ---
 

@@ -14,12 +14,26 @@ transmit, sell, or share any personal data.
 
 ## Network activity
 
-- muraldesk makes no network requests as part of normal use. Web link cards
-  render a local monogram badge instead of querying external favicon services.
+### Local application behavior
+
+- muraldesk itself makes no network requests as part of normal use. Web link
+  cards render a local monogram badge instead of querying external favicon
+  services, and the UI uses the native system font stack (no font CDN).
 - The only optional self-initiated network request in the desktop app is an
-  automatic update check (when enabled). In Microsoft Store builds, updates are
-  handled by the Microsoft Store itself. No personal data is sent during update
-  checks.
+  automatic update check against GitHub Releases (when enabled in the tray).
+  In Microsoft Store builds, updates are handled by the Microsoft Store itself.
+  No personal data is sent during update checks.
+
+### Third-party requests initiated by user content
+
+- When you add a remote image URL, remote video URL, or smart embed
+  (YouTube, Vimeo, SoundCloud, Spotify, or CodePen), your browser or Electron
+  window contacts that third-party host directly to load the media or player,
+  subject to that provider's privacy policy and cookies/storage rules. Embeds
+  use `referrerPolicy="strict-origin-when-cross-origin"` and `sandbox`.
+- On the web demo (`https://wpgglabs.github.io/muraldesk/`), the static app
+  bundle itself is served by GitHub Pages. No analytics, tracking, or account
+  data is collected by muraldesk.
 
 ## Analytics and tracking
 

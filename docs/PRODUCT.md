@@ -77,7 +77,7 @@ Three components do the heavy lifting:
 - In-app toast notifications and a themed confirm dialog (no native `alert`/`confirm`).
 - Automatic updates for the desktop app (GitHub Releases; toggleable in the tray).
 - PWA install with a branded icon set; offline app shell via service worker; hosted browser demo.
-- Branded **Vastago** wordmark loaded locally — no third-party font CDN.
+- Native system UI font stack — zero bundled font binaries, zero third-party font CDN.
 
 ---
 
