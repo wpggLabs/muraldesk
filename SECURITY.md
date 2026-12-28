@@ -75,10 +75,9 @@ and still contain those historical binaries.
   **April 30, 2028** (`nodejs.org`). Plan the next tested Electron upgrade
   before April 2027.
 - **GitHub monitoring status:** Repository Dependabot vulnerability alerts,
-  automated security fixes, and `.github/dependabot.yml` are currently **not
-  enabled**. Enabling GitHub's free native Dependabot alerts (and optionally a
-  low-noise monthly `npm` schedule) is recommended with no added cost or
-  external tooling.
+  automated security updates, and `.github/dependabot.yml` are **enabled**
+  (monthly checks for `npm` and `github-actions`, capped at `2` open
+  version-update PRs per ecosystem; no automatic merging).
 - **Platform verification note:** `v1.2.3` macOS and Linux builds are packaged
   by GitHub Actions but not runtime-verified on those operating systems; clean-VM
   Windows NSIS install/upgrade/downgrade and MSIX AppContainer runtime remain
