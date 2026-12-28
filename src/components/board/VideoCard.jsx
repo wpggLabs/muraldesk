@@ -47,6 +47,7 @@ export default function VideoCard({ item, onUpdate, hovered }) {
         <button
           type="button"
           title={item.muted !== false ? 'Unmute' : 'Mute'}
+          aria-label={item.muted !== false ? 'Unmute video' : 'Mute video'}
           onClick={() => {
             const v = videoRef.current
             const next = v ? !v.muted : !(item.muted !== false)
@@ -60,6 +61,7 @@ export default function VideoCard({ item, onUpdate, hovered }) {
         <button
           type="button"
           title={item.loop !== false ? 'Loop on' : 'Loop off'}
+          aria-label={item.loop !== false ? 'Turn loop off' : 'Turn loop on'}
           onClick={() => onUpdate(item.id, { loop: !(item.loop !== false) })}
           style={{
             ...ctrlBtn,

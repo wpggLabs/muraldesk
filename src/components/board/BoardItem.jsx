@@ -1,10 +1,12 @@
 import { memo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Rnd } from 'react-rnd'
 import ImageCard from './ImageCard'
 import VideoCard from './VideoCard'
 import NoteCard from './NoteCard'
 import LinkCard from './LinkCard'
 import FolderCard from './FolderCard'
+import { clampItemRect } from '../../lib/validateItems'
 
 // Selectors that should never start a drag (text editing, video controls,
 // link buttons, the floating mini-toolbar). Forwarded to react-draggable
@@ -64,6 +66,8 @@ function BoardItem({
   onRequestFocus,
   onExitFocus,
   isElectron = false,
+  viewportW = 0,
+  viewportH = 0,
 }) {
   const [hovered, setHovered] = useState(false)
   // Live drag/resize state used solely to render the alignment guide
@@ -76,6 +80,14 @@ function BoardItem({
   const [activeRect, setActiveRect] = useState(null)
   const locked = !!item.locked
   const showControls = hovered || selected
+
+  // Non-destructive responsive clamping shared with spawn collision checks.
+  const {
+    x: displayX,
+    y: displayY,
+    width: displayW,
+    height: displayH,
+  } = clampItemRect(item, viewportW, viewportH)
 
   // Notify the parent (App) that this card's hover state changed so
   // the floating toolbar can reveal itself when any card is hovered
@@ -92,29 +104,27 @@ function BoardItem({
   // hot-path setState — only the original onUpdate at the end).
   function handleDragStart() {
     if (!snap) return
-    // Seed the guide-line state with the card's current position so
-    // the lines appear immediately on drag start, not after the first
-    // mousemove tick.
-    setActiveRect({ x: item.x, y: item.y, width: item.width, height: item.height })
+    setActiveRect({ x: displayX, y: displayY, width: displayW, height: displayH })
   }
 
   function handleDrag(e, d) {
     if (!snap) return
     setActiveRect((prev) =>
-      prev
-        ? { ...prev, x: d.x, y: d.y }
-        : { x: d.x, y: d.y, width: item.width, height: item.height },
+      prev ? { ...prev, x: d.x, y: d.y } : { x: d.x, y: d.y, width: displayW, height: displayH },
     )
   }
 
   function handleDragStop(e, d) {
     if (snap) setActiveRect(null)
+    // Skip persisting when a simple click left the card at its displayed spot,
+    // so viewing on a narrow viewport never overwrites desktop coordinates.
+    if (d.x === displayX && d.y === displayY) return
     onUpdate(item.id, { x: d.x, y: d.y })
   }
 
   function handleResizeStart() {
     if (!snap) return
-    setActiveRect({ x: item.x, y: item.y, width: item.width, height: item.height })
+    setActiveRect({ x: displayX, y: displayY, width: displayW, height: displayH })
   }
 
   function handleResize(e, dir, ref, delta, pos) {
@@ -129,9 +139,14 @@ function BoardItem({
 
   function handleResizeStop(e, dir, ref, delta, pos) {
     if (snap) setActiveRect(null)
+    const nextW = parseInt(ref.style.width)
+    const nextH = parseInt(ref.style.height)
+    if (nextW === displayW && nextH === displayH && pos.x === displayX && pos.y === displayY) {
+      return
+    }
     onUpdate(item.id, {
-      width: parseInt(ref.style.width),
-      height: parseInt(ref.style.height),
+      width: nextW,
+      height: nextH,
       x: pos.x,
       y: pos.y,
     })
@@ -274,8 +289,8 @@ function BoardItem({
         // transparent canvas becomes click-through.
         className="muraldesk-card-rnd"
         data-muraldesk-interactive="true"
-        position={{ x: item.x, y: item.y }}
-        size={{ width: item.width, height: item.height }}
+        position={{ x: displayX, y: displayY }}
+        size={{ width: displayW, height: displayH }}
         onDragStart={handleDragStart}
         onDrag={handleDrag}
         onDragStop={handleDragStop}
@@ -294,7 +309,7 @@ function BoardItem({
         }}
         onMouseEnter={() => notifyHover(true)}
         onMouseLeave={() => notifyHover(false)}
-        style={{ zIndex: item.zIndex }}
+        style={{ zIndex: item.zIndex, pointerEvents: 'auto' }}
         minWidth={120}
         minHeight={80}
         bounds="parent"
@@ -455,10 +470,10 @@ function BoardItem({
                 bottom: 1,
                 fontSize: 12,
                 lineHeight: '12px',
-                color: 'rgba(255,255,255,0.5)',
+                color: 'var(--text-muted)',
                 userSelect: 'none',
                 pointerEvents: 'none',
-                opacity: showControls ? 0.6 : 0,
+                opacity: showControls ? 0.7 : 0,
                 transition: 'opacity 0.15s',
                 zIndex: 15,
               }}
@@ -469,9 +484,18 @@ function BoardItem({
         </div>
       </Rnd>
       {guides}
-      {focused && item.type !== 'note' && item.type !== 'folder' && (
-        <FocusOverlay isElectron={isElectron} onExit={onExitFocus} renderContent={renderContent} />
-      )}
+      {focused &&
+        item.type !== 'note' &&
+        item.type !== 'folder' &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <FocusOverlay
+            isElectron={isElectron}
+            onExit={onExitFocus}
+            renderContent={renderContent}
+          />,
+          document.body,
+        )}
     </>
   )
 }
@@ -624,15 +648,16 @@ function IconBtn({ children, onClick, title, highlight, danger }) {
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => setHov(false)}
       title={title}
+      aria-label={title}
       style={{
         background: bg,
         color,
         border: 'none',
         borderRadius: 5,
-        width: 20,
-        height: 18,
-        fontSize: 10,
-        lineHeight: '18px',
+        width: 24,
+        height: 22,
+        fontSize: 11,
+        lineHeight: '22px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',

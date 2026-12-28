@@ -161,17 +161,17 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={api}>
       {children}
 
-      {/* Toast stack */}
+      {/* Toast stack — anchored at bottom-center so it never obscures the top toolbar. */}
       <div
         aria-live="polite"
         style={{
           position: 'fixed',
-          top: 12,
+          bottom: 18,
           left: '50%',
           transform: 'translateX(-50%)',
           zIndex: 100000,
           display: 'flex',
-          flexDirection: 'column',
+          flexDirection: 'column-reverse',
           gap: 8,
           maxWidth: 'min(560px, calc(100vw - 32px))',
           width: 'max-content',

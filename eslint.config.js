@@ -63,11 +63,11 @@ export default [
 
   // Root config files (Node/ESM: process, etc.)
   {
-    files: ['*.config.js'],
+    files: ['*.config.js', 'vitest.setup.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',
-      globals: { ...globals.node },
+      globals: { ...globals.node, ...globals.browser },
     },
   },
 

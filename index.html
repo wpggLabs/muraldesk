@@ -3,10 +3,27 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>muraldesk — Local-first visual pinboard</title>
+    <title>muraldesk — Private, local-first visual workspace for your desktop</title>
     <meta
       name="description"
-      content="A local-first desktop pinboard for images, looping videos, links, and notes. Everything stays on your machine."
+      content="A private, local-first visual workspace for your desktop. Pin images, looping videos, links, and notes — everything stays on your machine."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="muraldesk — Private, local-first visual workspace" />
+    <meta
+      property="og:description"
+      content="Pin images, looping videos, links, notes, and folders onto a transparent desktop overlay — or try it in your browser. No account, no cloud, no telemetry."
+    />
+    <meta property="og:url" content="https://wpgglabs.github.io/muraldesk/" />
+    <meta
+      property="og:image"
+      content="https://raw.githubusercontent.com/wpggLabs/muraldesk/main/docs/assets/muraldesk-hero.png"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="muraldesk — Private, local-first visual workspace" />
+    <meta
+      name="twitter:description"
+      content="A private, local-first visual workspace for your desktop. No account, no cloud, no telemetry."
     />
 
     <link rel="manifest" href="manifest.webmanifest" />
@@ -29,12 +46,8 @@
     <meta name="apple-mobile-web-app-title" content="muraldesk" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
-    <!-- Vastago Grotesk — muraldesk's brand typeface. Loaded locally via
-         @font-face in src/index.css from public/fonts/, so no external
-         font CDN is contacted (works offline, works inside the Electron
-         overlay, no Google Fonts round-trip on first paint). The
-         system-ui fallback in the CSS font-family stack keeps layout
-         stable during the brief swap window. -->
+    <!-- Uses the native system UI font stack (no bundled commercial fonts,
+         no external font CDN round-trip, works offline and in Electron). -->
   </head>
   <body>
     <div id="root"></div>

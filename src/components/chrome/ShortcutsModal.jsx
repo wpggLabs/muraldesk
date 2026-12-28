@@ -76,9 +76,8 @@ export default function ShortcutsModal({ open, onClose, isElectron = false }) {
           background: 'var(--surface)',
           border: '1px solid var(--border-strong)',
           borderRadius: 'var(--radius-lg)',
-          padding: 22,
-          width: 420,
-          maxWidth: '90vw',
+          padding: 20,
+          width: 'min(420px, calc(100vw - 24px))',
           maxHeight: '85vh',
           overflow: 'auto',
           display: 'flex',
@@ -131,7 +130,10 @@ export default function ShortcutsModal({ open, onClose, isElectron = false }) {
           <Row keys={['Esc']} desc="Deselect / exit Desktop Mode / close dialog" />
           <Row keys={['Delete']} alt={['Backspace']} desc="Remove the selected card" />
           <Row keys={['←', '↑', '↓', '→']} desc="Nudge the selected card 1 px (Shift = 16 px)" />
-          <Row keys={[modKey(), 'Z']} desc="Undo (move / resize / style / note / Tidy)" />
+          <Row
+            keys={[modKey(), 'Z']}
+            desc="Undo (move / resize / style / note / Tidy — resets on add or remove)"
+          />
           <Row keys={[modKey(), 'Shift', 'Z']} desc="Redo" />
           <Row keys={[modKey(), 'Shift', 'F']} desc="Toggle browser fullscreen" />
           <Row keys={['?']} desc="Show this help" />

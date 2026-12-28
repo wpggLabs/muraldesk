@@ -5,6 +5,91 @@ All notable changes to muraldesk are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.3] — 2026-12-27
+
+### Licensing
+
+- Removed commercial Vástago Grotesk font binaries (`public/fonts/vastago-grotesk-*.otf`)
+  from the current tree, production builds, and hero banner; switched to the
+  native system UI font stack with zero bundled font binaries and zero external
+  font CDN requests. _(Historical releases v1.0.0–v1.2.2 and earlier commits
+  still contain the old files; history was preserved intentionally.)_
+
+### Changed
+
+- Upgraded **Electron** `43.1.0` → `45.8.2` (Chromium 156, Node 24; raises
+  minimum macOS version to macOS 13 Ventura and stays 64-bit only).
+- Standardized **Node.js 24 LTS** in `.nvmrc`, `package.json` (`engines.node: ">=24"`),
+  CI, and docs.
+- Moved toast notifications and storage-error banners to bottom-center so they
+  never obstruct top toolbar controls.
+- Added deterministic non-overlapping spawn placement (`findOpenSpawnPosition`)
+  for newly added cards.
+- Added non-destructive responsive viewport clamping in `BoardItem` so cards
+  remain reachable on narrow screens without overwriting saved desktop
+  coordinates.
+- Updated empty-state positioning, links (Download, Docs, GitHub), browser vs.
+  desktop capability copy, `index.html` Open Graph/Twitter metadata,
+  `manifest.webmanifest` `id`, web drag-and-drop for images/videos,
+  light-theme canvas grid tokens, `prefers-reduced-motion` support, and
+  accessible button/swatch labels.
+- Updated `README.md`, `PRIVACY.md`, `SECURITY.md`, `docs/PRODUCT.md`,
+  `docs/RELEASE.md`, and `docs/ROADMAP.md` to reflect maintenance-only status,
+  third-party embed network activity, and unsigned auto-update limits.
+
+### Security
+
+- Patched dependencies within existing major lines (no `--force` downgrades):
+  `electron` `43.1.0` → `45.8.2`, `electron-updater` `6.8.9` → `6.8.12`,
+  `vite` `8.1.4` → `8.4.6`, `vitest` `4.1.10` → `4.1.12`,
+  `concurrently` `9.2.3` → `9.2.5`, plus transitive fixes via `npm audit fix`
+  (`js-yaml` `4.3.3`, `axios`, `cross-spawn`, `shell-quote`, etc.).
+- Cleared all critical advisories and all production high advisories
+  (`npm audit --omit=dev`: `0` high/critical; `2` upstream-pinned moderate
+  `semver` advisories inside `electron-updater`).
+- Bound `vite.config.js` dev server to `127.0.0.1` and removed
+  `allowedHosts: true`.
+- Hardened `electron/main.cjs`: blocked `<webview>` attachment, denied
+  sensitive OS permissions by default (camera, mic, geolocation, USB/HID, etc.),
+  added a scoped Content-Security-Policy for packaged `file://` builds, guarded
+  `loadWindowState()` against tiny/invalid dimensions, and resolved
+  symlinks/junctions via `fs.realpathSync` in `isProtectedDirectory()`.
+- Added `sandbox` and `referrerPolicy="strict-origin-when-cross-origin"` to
+  `YouTubeEmbed` in `LinkCard.jsx` (matching `IframeEmbed`).
+- Extended `sanitizeLinks()` in `useBoardIO.js` to trim link URLs and strip
+  unsafe `src` schemes on imported image/video items (preserving `data:image/`).
+
+### Privacy
+
+- Removed unsolicited `google.com/s2/favicons` requests from web link cards;
+  replaced with a local monogram badge so browsing/pinning never leaks domains
+  to third parties.
+
+### Fixed
+
+- **Critical uninstall safety bug (`build/installer.nsh`):** replaced
+  `FileRead` with `FileReadUTF16LE` and added UTF-16LE BOM skipping and flag
+  prefix guards so Windows uninstall reliably restores hidden folders
+  (including non-ASCII names and spaces) before removing the manifest.
+- **Critical stacking-order bug:** replaced `Date.now()` CSS `zIndex` values
+  (clamped to `2,147,483,647` above all modals/toolbar) with sequential integer
+  z-indices (`1..N`), compacted legacy timestamps on load/import, isolated the
+  card layer at `zIndex: 1` (`pointer-events: none` wrapper, `auto` on cards),
+  and portaled `FocusOverlay` to `document.body`.
+- Normalized corrupted `localStorage` payloads via `normalizeItems()` and
+  `normalizeZIndices()` on startup, and switched `importLayout()` orphan cleanup
+  to read `itemsRef.current`.
+- Fixed `Add a link` dialog ignoring `Escape` and missing dialog ARIA roles.
+- Fixed tablet (`768px`) toolbar wrapping (`width: max-content`) and mobile
+  (`375px`) oval stacking (`compact` single-row layout, rounded-rectangle `More`
+  popover, no dangling dividers).
+- Fixed sample board overlap and mobile right-edge clipping in
+  `sampleBoard.js`; respected `item.fit` in remote image/video link cards.
+- Fixed Node 26 `localStorage` shadowing in Vitest jsdom specs via
+  `vitest.setup.js`.
+- Fixed `pinFolder` duplicate check on case-sensitive platforms.
+- Bumped `public/sw.js` cache to `muraldesk-shell-v5` to purge older caches.
+
 ## [1.2.2]
 
 ### Fixed

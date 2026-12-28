@@ -141,6 +141,8 @@ function YouTubeEmbed({ item, info, hovered }) {
         title={item.title || 'YouTube video'}
         allow="autoplay; encrypted-media; picture-in-picture"
         loading="lazy"
+        referrerPolicy="strict-origin-when-cross-origin"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation"
         style={{
           width: '100%',
           height: '100%',
@@ -177,9 +179,8 @@ function YouTubeEmbed({ item, info, hovered }) {
 // paint while the iframe loads, and a per-platform `label` used as the
 // fallback iframe title when the item has no user-supplied title.
 //
-// The iframe's `sandbox` attribute is set here (NOT on YouTubeEmbed —
-// see the file header for why we leave YouTube as it was). The chosen
-// permissions match what every player in this family needs:
+// The iframe's `sandbox` attribute matches YouTubeEmbed and every provider
+// in this family:
 //   - allow-scripts                       run the player JS
 //   - allow-same-origin                   first-party storage / cookies
 //   - allow-popups                        "Open in app" → external tab
@@ -243,6 +244,7 @@ function RemoteVideo({ item, info, hovered, onUpdate }) {
   const videoRef = useRef(null)
   const muted = item.muted !== false
   const loop = item.loop !== false
+  const fit = item.fit === 'contain' ? 'contain' : 'cover'
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative', background: '#000' }}>
       <video
@@ -255,7 +257,7 @@ function RemoteVideo({ item, info, hovered, onUpdate }) {
         style={{
           width: '100%',
           height: '100%',
-          objectFit: 'cover',
+          objectFit: fit,
           display: 'block',
           pointerEvents: 'none',
         }}
@@ -281,6 +283,7 @@ function RemoteVideo({ item, info, hovered, onUpdate }) {
         <button
           type="button"
           title={muted ? 'Unmute' : 'Mute'}
+          aria-label={muted ? 'Unmute video' : 'Mute video'}
           onClick={() => {
             const v = videoRef.current
             const next = v ? !v.muted : !muted
@@ -294,6 +297,7 @@ function RemoteVideo({ item, info, hovered, onUpdate }) {
         <button
           type="button"
           title={loop ? 'Loop on' : 'Loop off'}
+          aria-label={loop ? 'Turn loop off' : 'Turn loop on'}
           onClick={() => onUpdate && onUpdate(item.id, { loop: !loop })}
           style={{
             ...ctrlBtn,
@@ -318,6 +322,7 @@ function RemoteVideo({ item, info, hovered, onUpdate }) {
 // tab or copy its URL. Marked .no-drag and stops mousedown so the
 // buttons don't start a card drag. Hidden until hovered.
 function RemoteImage({ item, info, hovered }) {
+  const fit = item.fit === 'contain' ? 'contain' : 'cover'
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative', background: '#000' }}>
       <img
@@ -327,7 +332,7 @@ function RemoteImage({ item, info, hovered }) {
         style={{
           width: '100%',
           height: '100%',
-          objectFit: 'cover',
+          objectFit: fit,
           display: 'block',
           pointerEvents: 'none',
         }}
@@ -346,7 +351,9 @@ function WebLink({ item, info, hovered }) {
   const safe = info.kind === 'web'
   const hostname = safe ? info.hostname : ''
   const safeUrl = safe ? info.url : ''
-  const faviconUrl = hostname ? `https://www.google.com/s2/favicons?domain=${hostname}&sz=32` : null
+  // Local monogram badge instead of calling Google's favicon service, so
+  // rendering web link cards never leaks pinned domains to third parties.
+  const badgeChar = hostname ? hostname.charAt(0).toUpperCase() : '↗'
 
   return (
     <div
@@ -358,18 +365,31 @@ function WebLink({ item, info, hovered }) {
         // Top padding leaves room for the floating mini-toolbar.
         padding: '34px 14px 14px',
         background: 'var(--surface2)',
+        border: '1px solid var(--border)',
+        borderRadius: 'inherit',
         overflow: 'hidden',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-        {faviconUrl && (
-          <img
-            src={faviconUrl}
-            alt=""
-            draggable={false}
-            style={{ width: 16, height: 16, borderRadius: 3, flexShrink: 0, pointerEvents: 'none' }}
-          />
-        )}
+        <span
+          aria-hidden="true"
+          style={{
+            width: 18,
+            height: 18,
+            borderRadius: 4,
+            flexShrink: 0,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: 10.5,
+            fontWeight: 700,
+            background: 'var(--accent-soft)',
+            color: 'var(--accent)',
+            border: '1px solid var(--border)',
+          }}
+        >
+          {badgeChar}
+        </span>
         <span
           style={{
             color: 'var(--text-muted)',
@@ -552,6 +572,7 @@ function OpenLink({ href, title }) {
       target="_blank"
       rel="noopener noreferrer"
       title={title}
+      aria-label={title}
       // .no-drag + stopPropagation prevent a card drag from starting
       // when the user clicks the link inside RemoteVideo's mini bar
       // (which is not wrapped in ChromeBar so it doesn't inherit those).

@@ -12,22 +12,20 @@ const HEIGHT = 640
 const SCALE = 2 // 2× so the 820px-wide README banner stays crisp on retina
 const OUT = path.join(__dirname, '..', 'docs', 'assets', 'muraldesk-hero.png')
 
+app.commandLine.appendSwitch('force-device-scale-factor', String(SCALE))
+
 app.whenReady().then(async () => {
   const win = new BrowserWindow({
-    width: WIDTH * SCALE,
-    height: HEIGHT * SCALE,
+    width: WIDTH,
+    height: HEIGHT,
     show: false,
     useContentSize: true,
+    backgroundColor: '#08080b',
   })
-  // Window is 2× the CSS layout; zooming the content 2× makes the
-  // 1280×640 layout fill the 2560×1280 window exactly — a full-frame,
-  // 2× capture with no cropping.
-  win.webContents.setZoomFactor(SCALE)
-  win.setContentSize(WIDTH * SCALE, HEIGHT * SCALE)
+  win.setContentSize(WIDTH, HEIGHT)
 
   await win.loadFile(path.join(__dirname, 'hero.html'))
-  // Give the local @font-face files a beat to load before capture.
-  await new Promise((r) => setTimeout(r, 900))
+  await new Promise((r) => setTimeout(r, 600))
 
   const image = await win.webContents.capturePage()
   fs.mkdirSync(path.dirname(OUT), { recursive: true })

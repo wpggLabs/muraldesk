@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { normalizeItem, normalizeItems } from '../validateItems'
+import {
+  normalizeItem,
+  normalizeItems,
+  normalizeZIndices,
+  findOpenSpawnPosition,
+} from '../validateItems'
 
 describe('normalizeItem', () => {
   it('accepts folder items and preserves their path + hidden flag', () => {
@@ -96,5 +101,69 @@ describe('normalizeItems', () => {
     ])
     expect(out).toHaveLength(1)
     expect(out[0].id).toBe('a')
+  })
+})
+
+describe('normalizeZIndices', () => {
+  it('compacts legacy Date.now() timestamps into sequential 1..N while preserving order', () => {
+    const out = normalizeZIndices([
+      { id: 'mid', zIndex: 1798377000200 },
+      { id: 'back', zIndex: 1798377000100 },
+      { id: 'front', zIndex: 1798377000300 },
+    ])
+    expect(out.find((i) => i.id === 'back').zIndex).toBe(1)
+    expect(out.find((i) => i.id === 'mid').zIndex).toBe(2)
+    expect(out.find((i) => i.id === 'front').zIndex).toBe(3)
+  })
+
+  it('handles ties and non-finite zIndex values safely', () => {
+    const out = normalizeZIndices([
+      { id: 'a', zIndex: NaN },
+      { id: 'b', zIndex: 5 },
+      { id: 'c', zIndex: 5 },
+    ])
+    expect(out.map((i) => i.zIndex).every((z) => Number.isFinite(z) && z >= 1 && z <= 3)).toBe(true)
+    expect(out.find((i) => i.id === 'a').zIndex).toBe(1)
+    expect(out.find((i) => i.id === 'b').zIndex).toBe(2)
+    expect(out.find((i) => i.id === 'c').zIndex).toBe(3)
+  })
+
+  it('returns [] for empty or non-array inputs', () => {
+    expect(normalizeZIndices([])).toEqual([])
+    expect(normalizeZIndices(null)).toEqual([])
+  })
+})
+
+describe('findOpenSpawnPosition', () => {
+  it('picks preferred spot when unoccupied', () => {
+    const pos = findOpenSpawnPosition([], 220, 180, 1280, 800, { x: 40, y: 108 })
+    expect(pos).toEqual({ x: 40, y: 108 })
+  })
+
+  it('avoids overlapping existing cards when preferred spot is occupied', () => {
+    const existing = [{ x: 40, y: 108, width: 220, height: 180 }]
+    const pos = findOpenSpawnPosition(existing, 220, 180, 1280, 800, { x: 40, y: 108 })
+    const overlaps = !(
+      pos.x + 220 <= existing[0].x ||
+      existing[0].x + existing[0].width <= pos.x ||
+      pos.y + 180 <= existing[0].y ||
+      existing[0].y + existing[0].height <= pos.y
+    )
+    expect(overlaps).toBe(false)
+    expect(pos.x).toBeGreaterThanOrEqual(24)
+    expect(pos.y).toBeGreaterThanOrEqual(104)
+  })
+
+  it('clamps inside narrow mobile viewport', () => {
+    const pos = findOpenSpawnPosition([], 320, 180, 375, 812, { x: 900, y: 600 })
+    expect(pos.x).toBeGreaterThanOrEqual(24)
+    expect(pos.x + 320).toBeLessThanOrEqual(375 - 24)
+  })
+
+  it('avoids colliding with clamped display bounds of off-screen desktop cards', () => {
+    // Saved at x=1000 on desktop, rendered clamped at x=127 on a 375px viewport.
+    const existing = [{ x: 1000, y: 108, width: 240, height: 180 }]
+    const pos = findOpenSpawnPosition(existing, 220, 180, 375, 812, { x: 40, y: 108 })
+    expect(pos.y).toBeGreaterThanOrEqual(108 + 180)
   })
 })

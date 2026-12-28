@@ -88,3 +88,28 @@ describe('defaultLinkSize', () => {
     expect(s.height).toBeGreaterThan(0)
   })
 })
+
+describe('classifyLink — Vimeo, SoundCloud, CodePen', () => {
+  it('rebuilds Vimeo embed URLs and drops hostile query params', () => {
+    const c = classifyLink('https://player.vimeo.com/video/22439234?h=secret&onload=alert(1)')
+    expect(c.kind).toBe('vimeo')
+    expect(c.embedSrc).toContain('https://player.vimeo.com/video/22439234')
+    expect(c.embedSrc).not.toContain('onload')
+    expect(c.embedSrc).not.toContain('secret')
+  })
+
+  it('rejects SoundCloud redirector and widget hosts from embedding', () => {
+    expect(classifyLink('https://on.soundcloud.com/abc123').kind).toBe('web')
+    expect(classifyLink('https://w.soundcloud.com/player/?url=evil').kind).toBe('web')
+    const ok = classifyLink('https://soundcloud.com/forss/flickermood?widget_referrer=evil')
+    expect(ok.kind).toBe('soundcloud')
+    expect(ok.embedSrc).not.toContain('widget_referrer')
+  })
+
+  it('accepts personal and team CodePen pens and rejects bad slugs', () => {
+    expect(classifyLink('https://codepen.io/chriscoyier/pen/RwKwoyZ').kind).toBe('codepen')
+    expect(classifyLink('https://codepen.io/team/mural/pen/AbC123').kind).toBe('codepen')
+    expect(classifyLink('https://codepen.io/team/pen/AbC123').kind).toBe('web')
+    expect(classifyLink('https://codepen.io/user/pen/bad-slug').kind).toBe('web')
+  })
+})
