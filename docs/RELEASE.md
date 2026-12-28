@@ -2,6 +2,9 @@
 
 How to run, build, and ship muraldesk. Intended for contributors and for anyone packaging a release.
 
+For published channels, reusable submission copy, and the 90-day organic
+distribution baseline, see [`DISTRIBUTION.md`](DISTRIBUTION.md).
+
 ---
 
 ## Prerequisites
