@@ -1,0 +1,94 @@
+# muraldesk — Distribution Inventory & Submission Kit
+
+Single reference for confirmed distribution channels, eligibility decisions,
+reusable submission copy, and the **90-day organic distribution baseline**
+(December 28, 2026 → March 31, 2027).
+
+**Canonical package source:**
+[GitHub Releases](https://github.com/wpggLabs/muraldesk/releases/latest) ·
+**Live web/PWA demo:** https://wpgglabs.github.io/muraldesk/ ·
+**Project status:** `PUBLIC, ACTIVE, MAINTENANCE-ONLY` (`v1.2.3`).
+
+---
+
+## Distribution inventory
+
+Last verified: **2026-12-28 (UTC)**.
+
+| Platform                       | Listing / Target URL                                                         | Version                                                                      | Status                                                                      | Update Method                                                      | Maintenance Burden               | Metrics (verified)                                                       |
+| ------------------------------ | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------------------------ |
+| **GitHub Releases**            | https://github.com/wpggLabs/muraldesk/releases/latest                        | `v1.2.3` (`10` assets)                                                       | **Verified Current**                                                        | Automated tag matrix (`release.yml`)                               | Low                              | `3` installer downloads + `11` updater/zip/blockmap requests on `v1.2.3` |
+| **GitHub Pages (Web/PWA)**     | https://wpgglabs.github.io/muraldesk/                                        | `main` (`muraldesk-shell-v5`)                                                | **Verified Current**                                                        | Automated push deploy (`pages.yml`)                                | Low                              | Not exposed                                                              |
+| **Updater Feeds**              | `.../releases/download/v1.2.3/latest{,-mac,-linux}.yml`                      | `1.2.3`                                                                      | **Verified Current** _(feed published; installed upgrade unverified)_       | `electron-updater` (Win & Linux AppImage)                          | Low                              | `latest.yml`: `4`, `latest-linux.yml`: `4`, `latest-mac.yml`: `2`        |
+| **Microsoft Store**            | https://apps.microsoft.com/detail/9p55wq7mgcw6                               | Public page hides version (`Release date: 7/10/2026`, **inferred `v1.2.2`**) | **Outdated / Prepared** (`release/muraldesk-1.2.3-x64.appx` ready)          | Manual Partner Center upload (`windowsStore` disables auto-update) | Low–Medium                       | `0` reviews; download count private                                      |
+| **WinGet (`msstore`)**         | `winget install 9P55WQ7MGCW6`                                                | Mirrors Store                                                                | **Outdated** _(auto-updates with Store)_                                    | Automatic once Store certifies `v1.2.3`                            | None                             | Not exposed                                                              |
+| **itch.io**                    | https://wpgglabs.itch.io/muraldesk                                           | `0.1.0` (`MuralDesk-Setup-0.1.0.exe`, `75 MB`)                               | **Outdated / Access Required**                                              | Manual edit (prefer linking GitHub `releases/latest`)              | Low                              | Not exposed                                                              |
+| **Replit 10 Yr Buildathon**    | https://buildathons.replit.app/projects/c2af176d-ff7b-474a-9af5-09cb5e048d99 | Event archive (`May 3, 2026`; links to GitHub)                               | **Verified Current** _(archival link-only)_                                 | None (no hosted binary)                                            | None                             | Not exposed                                                              |
+| **WinGet (community)**         | `microsoft/winget-pkgs` (`wpggLabs.muraldesk`)                               | Drafted locally (`1.2.3`)                                                    | **Optional / Prepared**                                                     | Manual PR per release                                              | Low–Medium                       | N/A                                                                      |
+| **AlternativeTo**              | https://alternativeto.net/ (_Suggest new application_)                       | —                                                                            | **Not Published** _(recommended, `$0` free queue)_                          | Manual link listing                                                | Very low                         | N/A                                                                      |
+| **Product Hunt**               | https://www.producthunt.com/                                                 | —                                                                            | **Not Published** _(optional, `$0`, personal acct ≥1 wk)_                   | One-time launch                                                    | Very low                         | N/A                                                                      |
+| **Softpedia**                  | https://win.softpedia.com/contact_submit.shtml                               | —                                                                            | **Not Published** _(optional, `$0` free review)_                            | Manual form / PAD                                                  | Low                              | N/A                                                                      |
+| **Homebrew (`homebrew-cask`)** | —                                                                            | —                                                                            | **Rejected (policy)** — unsigned/unnotarized casks disabled Sept 1, 2026    | —                                                                  | Blocked (`$99/yr` Apple signing) | N/A                                                                      |
+| **Scoop (`Extras`)**           | —                                                                            | —                                                                            | **Deferred** — notability/star threshold (`0` stars)                        | —                                                                  | High rejection risk              | N/A                                                                      |
+| **MajorGeeks**                 | —                                                                            | —                                                                            | **Rejected** — no public form; ~95% rejection rate                          | —                                                                  | Low ROI                          | N/A                                                                      |
+| **Chocolatey Community**       | —                                                                            | —                                                                            | **Deferred** — `.nupkg` + PowerShell moderation upkeep                      | —                                                                  | Medium–High                      | N/A                                                                      |
+| **Flathub / Snapcraft / AUR**  | —                                                                            | —                                                                            | **Deferred** — Linux runtime unverified; extra manifest/sandbox maintenance | —                                                                  | High                             | N/A                                                                      |
+| **SourceForge / Uptodown**     | —                                                                            | —                                                                            | **Rejected** — redundant binary mirroring away from GitHub Releases         | —                                                                  | Medium                           | N/A                                                                      |
+
+_(An unrelated Android app for mural painters uses the name "MuralDesk" on Google Play and is excluded. Historical GitHub releases `v1.0.0`–`v1.2.2` and draft `v0.1.0-buildathon` still retain removed commercial font binaries and are preserved unchanged.)_
+
+---
+
+## 90-day organic distribution baseline (Dec 28, 2026 → Mar 31, 2027)
+
+Measured **2026-12-28 (UTC)** via GitHub Releases API (no telemetry added).
+Installer downloads and updater metadata requests are tracked **separately** so
+auto-update polling never inflates acquisition counts.
+
+| Release                     | Published (UTC)             |                               Installer downloads |                                        Updater metadata / blockmap / zip-feed requests | Notes                    |
+| --------------------------- | --------------------------- | ------------------------------------------------: | -------------------------------------------------------------------------------------: | ------------------------ |
+| `v1.2.3`                    | `2026-12-28`                | `3` (`exe`: 1, `AppImage`: 1, `deb`: 1, `dmg`: 0) | `11` (`latest.yml`: 4, `latest-linux.yml`: 4, `latest-mac.yml`: 2, `.exe.blockmap`: 1) | Current baseline (day 0) |
+| `v1.0.0`–`v1.2.2`           | `2026-07-01` – `2026-07-10` |                        `42` (`v1.2.2` `.exe`: 19) |                                                       `50` (`v1.2.2` `latest.yml`: 22) | Pre-baseline historical  |
+| `v0.1.0-buildathon` (draft) | `2026-05-03`                |                 `4` (`MuralDesk-Setup-0.1.0.exe`) |                                                                                    `0` | Unpublished draft        |
+
+**Repository baseline:** `0` stars · `0` forks · `0` Store reviews.
+Re-measure on **March 31, 2027** (same API split; no new tooling).
+
+---
+
+## Reusable submission kit (`v1.2.3`)
+
+- **Name:** `muraldesk` (by `wpggLabs`)
+- **Tagline (≤60 chars):** `Private, local-first visual mural overlay for your desktop` (`58` chars)
+- **Short description:**
+  > A free, open-source, local-first visual desktop workspace. Pin images, videos, notes, smart embeds, and real folders onto a transparent overlay with click-through empty space — or run it offline as a PWA. No account, no cloud, no telemetry.
+- **Detailed description:**
+  > muraldesk is a quiet desktop mural layer that floats over your real workspace. Drop images, looping videos, editable notes, links/smart embeds (YouTube, Vimeo, SoundCloud, Spotify, CodePen), and pinned project folders onto a single wall. Cards stay interactive (drag, resize, lock, opacity, focus mode, snap grid, tidy shelf-pack, undo/redo) while empty regions click straight through to the apps underneath.
+  >
+  > Local-first by design: layout is stored in `localStorage` and uploaded media in IndexedDB, with one-click portable `.muraldesk.json` backups and automatic link sanitization (`http(s)` only; local monogram link badges instead of external favicon APIs). Uses the native system UI font stack with zero external font CDNs.
+  >
+  > **Privacy note:** muraldesk itself collects zero telemetry and requires no account. Remote image/video URLs or smart embeds you explicitly add load directly from those third-party providers.
+- **Supported platforms & requirements:**
+  - **Windows:** Windows 10/11 (`x64`) — NSIS installer (`.exe`) or Microsoft Store MSIX (`.appx`, Windows 10 `14316.0+`).
+  - **macOS:** macOS 13 (Ventura) or newer (`universal` Intel + Apple Silicon `.dmg`). _CI-packaged; OS runtime not yet verified._
+  - **Linux:** 64-bit (`x86_64`) `.AppImage` (needs FUSE on some distros) or `.deb`. _CI-packaged; OS runtime not yet verified._
+  - **Web / PWA:** Any modern browser (offline app shell via service worker).
+- **Unsigned installer warning (required for GitHub/itch.io/WinGet/directories):**
+  > Direct downloads are unsigned (no paid code-signing certificate). Windows may show SmartScreen (**More info → Run anyway**), and macOS may show Gatekeeper (right-click → **Open**). Windows and Linux AppImage auto-updates verify HTTPS + SHA-512 checksums from GitHub Releases but do not provide cryptographic publisher authentication. Microsoft Store packages are re-signed by Microsoft at ingestion.
+- **License / Privacy / Links:**
+  - License: MIT — https://github.com/wpggLabs/muraldesk/blob/main/LICENSE
+  - Privacy: https://github.com/wpggLabs/muraldesk/blob/main/PRIVACY.md
+  - Website / Web app: https://wpgglabs.github.io/muraldesk/
+  - Downloads: https://github.com/wpggLabs/muraldesk/releases/latest
+  - Source / Support: https://github.com/wpggLabs/muraldesk
+  - Microsoft Store: https://apps.microsoft.com/detail/9p55wq7mgcw6
+- **Existing visual assets:**
+  - Icon: `build/icon.png` (`512×512`) · `public/icon.svg`
+  - Store tiles/branding: `build/store/logo-1080.png` (`1080×1080`), `boxart-2160.png` (`2160×2160`), `poster-1440x2160.png` (`1440×2160`), `muraldesk_6QnbwsqP4e.png` (`4098×2160`), `screenshot-1.png` (`3840×1879`)
+  - Web/hero screenshots: `docs/assets/muraldesk-hero.png` (`2560×1282`), `docs/assets/muraldesk-web-dark.png` (`1024×640`), `docs/assets/muraldesk-web-light.png` (`1024×640`)
+- **`v1.2.3` release notes (concise):**
+  - Removed commercial font binaries; switched to the native system UI font stack.
+  - Upgraded Electron `43` → `45.8.2` (requires macOS 13+ on Mac) and standardized on Node.js `24` LTS.
+  - Hardened Electron CSP/IPC/sandbox, link validation, and Windows NSIS UTF-16LE hidden-folder restoration on uninstall.
+  - Replaced external favicon requests with local monogram link cards.
+  - Moved toasts to bottom-center, added open card spawn placement, and added non-destructive responsive viewport clamping.
