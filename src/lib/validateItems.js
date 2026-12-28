@@ -72,6 +72,21 @@ export function normalizeZIndices(items) {
   })
 }
 
+// Non-destructive display geometry for a card inside the current viewport.
+// Keeps persisted desktop coordinates untouched while ensuring cards remain
+// reachable on narrower screens and spawn collision checks match what renders.
+export function clampItemRect(item, viewportW, viewportH) {
+  const rawW = Number.isFinite(item?.width) ? item.width : 200
+  const rawH = Number.isFinite(item?.height) ? item.height : 140
+  const rawX = Number.isFinite(item?.x) ? item.x : 0
+  const rawY = Number.isFinite(item?.y) ? item.y : 0
+  const width = viewportW > 0 ? Math.min(rawW, Math.max(120, viewportW - 16)) : rawW
+  const height = viewportH > 0 ? Math.min(rawH, Math.max(80, viewportH - 96)) : rawH
+  const x = viewportW > 0 ? Math.min(Math.max(8, rawX), Math.max(8, viewportW - width - 8)) : rawX
+  const y = viewportH > 0 ? Math.min(Math.max(8, rawY), Math.max(8, viewportH - height - 8)) : rawY
+  return { x, y, width, height }
+}
+
 // Compute a non-overlapping spawn position inside the viewport without
 // mutating any existing card. Checks the preferred spot first, then scans
 // clean grid slots below the toolbar, falling back to a small diagonal
@@ -103,10 +118,7 @@ export function findOpenSpawnPosition(
   const items = Array.isArray(existingItems) ? existingItems : []
   const overlapsAny = (pos) =>
     items.some((it) => {
-      const ix = Number.isFinite(it?.x) ? it.x : 0
-      const iy = Number.isFinite(it?.y) ? it.y : 0
-      const iw = Number.isFinite(it?.width) ? it.width : 200
-      const ih = Number.isFinite(it?.height) ? it.height : 140
+      const { x: ix, y: iy, width: iw, height: ih } = clampItemRect(it, maxW, maxH)
       return !(
         pos.x + w + gap <= ix ||
         ix + iw + gap <= pos.x ||

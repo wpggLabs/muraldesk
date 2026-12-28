@@ -159,4 +159,11 @@ describe('findOpenSpawnPosition', () => {
     expect(pos.x).toBeGreaterThanOrEqual(24)
     expect(pos.x + 320).toBeLessThanOrEqual(375 - 24)
   })
+
+  it('avoids colliding with clamped display bounds of off-screen desktop cards', () => {
+    // Saved at x=1000 on desktop, rendered clamped at x=127 on a 375px viewport.
+    const existing = [{ x: 1000, y: 108, width: 240, height: 180 }]
+    const pos = findOpenSpawnPosition(existing, 220, 180, 375, 812, { x: 40, y: 108 })
+    expect(pos.y).toBeGreaterThanOrEqual(108 + 180)
+  })
 })

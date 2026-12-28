@@ -425,7 +425,12 @@ function isProtectedPathExact(p) {
   ]
   for (const name of names) {
     try {
-      if (normalizeFsPath(app.getPath(name)) === n) return true
+      const target = app.getPath(name)
+      if (normalizeFsPath(target) === n) return true
+      // Compare against the resolved realpath of the special directory too so
+      // canonical-path differences (e.g. symlinked profile/temp dirs) match symmetrically.
+      const realTarget = resolveRealPath(target)
+      if (realTarget && normalizeFsPath(realTarget) === n) return true
     } catch {
       /* path type unsupported on this platform; ignore */
     }

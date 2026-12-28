@@ -6,6 +6,7 @@ import VideoCard from './VideoCard'
 import NoteCard from './NoteCard'
 import LinkCard from './LinkCard'
 import FolderCard from './FolderCard'
+import { clampItemRect } from '../../lib/validateItems'
 
 // Selectors that should never start a drag (text editing, video controls,
 // link buttons, the floating mini-toolbar). Forwarded to react-draggable
@@ -80,16 +81,13 @@ function BoardItem({
   const locked = !!item.locked
   const showControls = hovered || selected
 
-  // Non-destructive responsive clamping: keep saved desktop coordinates
-  // untouched in storage while ensuring cards remain reachable on narrower
-  // browser viewports. On viewports where the card already fits, these equal
-  // the raw persisted item values exactly.
-  const displayW = viewportW > 0 ? Math.min(item.width, Math.max(120, viewportW - 16)) : item.width
-  const displayH = viewportH > 0 ? Math.min(item.height, Math.max(80, viewportH - 96)) : item.height
-  const displayX =
-    viewportW > 0 ? Math.min(Math.max(8, item.x), Math.max(8, viewportW - displayW - 8)) : item.x
-  const displayY =
-    viewportH > 0 ? Math.min(Math.max(8, item.y), Math.max(8, viewportH - displayH - 8)) : item.y
+  // Non-destructive responsive clamping shared with spawn collision checks.
+  const {
+    x: displayX,
+    y: displayY,
+    width: displayW,
+    height: displayH,
+  } = clampItemRect(item, viewportW, viewportH)
 
   // Notify the parent (App) that this card's hover state changed so
   // the floating toolbar can reveal itself when any card is hovered
