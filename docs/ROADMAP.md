@@ -9,14 +9,20 @@ Anything not listed here is explicitly out of scope.
 
 ---
 
-## Near-term (the next thing to build)
+## Completed in `v1.2.3`
+
+- Drag-and-drop image/video ingestion on web and desktop.
+- Removed commercial Vástago Grotesk font binaries and switched to the native system UI font stack (historical releases `v1.0.0`–`v1.2.2` preserved).
+- Upgraded Electron `43` → `45.8.2` and standardized CI/development on Node `24` LTS.
+- Hardened Electron CSP/IPC/sandbox, NSIS UTF-16LE folder restore, local monogram link cards, bottom-center toasts, open card spawn placement, and non-destructive responsive clamping.
+
+---
+
+## Near-term (paused — maintenance-only)
 
 - **Per-monitor overlay windows / independent boards per monitor.**
   Today: one muraldesk window. Drag it to a monitor and it covers that monitor; the **All** display mode spans every monitor as one big canvas.
   Goal: run a _separate_ muraldesk board on each monitor (e.g. references on monitor 1, todo on monitor 2) with independent state and persistence per display.
-
-- **Drag-and-drop ingestion.**
-  Drop image / video files or URL chunks anywhere on the canvas to add them, instead of going through the toolbar.
 
 - **Snap guides + richer layout tools.**
   Smart alignment guides while dragging (already partial), distribute / equalize spacing, group selection.
@@ -36,7 +42,7 @@ Anything not listed here is explicitly out of scope.
 
 - **Packaging polish.** Windows (NSIS), macOS (universal DMG/zip), and Linux (AppImage/deb) builds ship via the release matrix; Flatpak / Homebrew / Winget manifests and code signing remain future options.
 
-- **Runtime lifecycle maintenance.** Plan tested upgrades off Electron 43 (EOL January 5, 2027) and Node 22 (EOL April 30, 2027), and evaluate replacing commercial font files with an open-source license or system font stack.
+- **Runtime lifecycle maintenance.** Next planned checkpoint: upgrade off Electron `45` before its tentative EOL (**April 27, 2027**, `electronjs.org`); Node `24` LTS reaches EOL **April 30, 2028** (`nodejs.org`).
 
 ---
 

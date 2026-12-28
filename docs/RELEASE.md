@@ -45,6 +45,9 @@ the browser before installing: **https://wpgglabs.github.io/muraldesk/**
   repository to public does **not** automatically re-enable Pages — re-select
   **GitHub Actions** under **Settings → Pages → Source**, then re-run
   `Deploy web demo to GitHub Pages` (`workflow_dispatch`).
+- **Known CI annotation:** `actions/upload-pages-artifact@v3` currently pulls
+  in `actions/upload-artifact@v4`, which targets Node 20 and runs on Node 24
+  with a deprecation annotation. Revisit when upstream ships a Node 24 release.
 - **Scope:** the demo is the full board experience minus the Electron-only
   overlay / tray / Desktop Mode (those are gated on `isElectron`). Boards live in
   the visitor's own browser storage.
@@ -228,16 +231,21 @@ icons (OS hidden attribute — folders never move). Operational notes:
 Installed desktop builds keep themselves up to date via `electron-updater`
 against the GitHub Releases feed (`build.publish` in `package.json`):
 
-- On launch, the app checks `latest.yml` on the newest GitHub Release,
-  downloads a newer installer in the background, and installs it on quit.
+- On launch, the app checks `latest.yml` (Windows) or `latest-linux.yml`
+  (Linux AppImage) on the newest GitHub Release, downloads a newer installer in
+  the background, and installs it on quit. (`latest-mac.yml` and `.zip.blockmap`
+  are also uploaded so macOS auto-update is ready if code signing is added.)
+- While installers are unsigned, updates rely on HTTPS transport and SHA-512
+  integrity from GitHub Releases and **do not provide cryptographic publisher
+  authentication**.
 - This is the **only** network request muraldesk initiates on its own. Users
   can turn it off from the tray: _Startup → Check for updates_ (persisted in
   `startup-settings.json`).
 - Dev builds never check (no packaged feed); failures of any kind are logged
   and ignored — the app never blocks on the updater.
-- For updates to resolve, every release **must** include three assets:
-  the installer, its `.blockmap`, and `latest.yml`. The release workflow
-  uploads all three automatically.
+- For updates to resolve, every release **must** include the installer,
+  matching `.blockmap` (where applicable), and `latest*.yml`. The release
+  workflow uploads all ten assets automatically.
 
 ---
 
@@ -289,11 +297,29 @@ doesn't abort the others.
 After the workflow goes green, sanity-check the release page:
 
 - [ ] Windows assets: `.exe`, `.exe.blockmap`, `latest.yml`.
-- [ ] macOS assets: `universal` `.dmg` and `.zip`, `latest-mac.yml`.
+- [ ] macOS assets: `universal` `.dmg`, `.zip`, `.zip.blockmap`, `latest-mac.yml`.
 - [ ] Linux assets: `.AppImage`, `.deb`, `latest-linux.yml`.
 - [ ] The release is published (not a draft) and the tag matches `package.json`.
-- [ ] Add a note about the unsigned-app prompts (SmartScreen / Gatekeeper) if the
-      generated notes don't already carry one.
+- [ ] Add a note about the unsigned-app prompts (SmartScreen / Gatekeeper) and
+      Electron 45's macOS 13+ floor if the generated notes don't already carry one.
+
+## Maintenance and runtime support schedule
+
+- **Current baseline (`v1.2.3`, published 2026-12-28 UTC):** Electron `45.8.2`
+  (Chromium `156`, Node `24`) and Node.js `24` LTS.
+- **Upcoming deadlines:**
+  - Electron `45` tentative EOL: **April 27, 2027** (`electronjs.org`).
+  - Node.js `24` LTS EOL: **April 30, 2028** (`nodejs.org`).
+- **Verification scope for `v1.2.3`:** Windows local build, Electron smoke /
+  preload / IPC checks, and isolated NSIS macro folder-restore were verified
+  locally; clean-VM NSIS install/upgrade/downgrade, MSIX AppContainer runtime,
+  live `v1.2.2 → v1.2.3` auto-update, and macOS/Linux OS runtime remain
+  unverified.
+- **Security maintenance procedure:** Check GitHub advisories (enable free
+  native Dependabot alerts if desired), run `npm audit`, upgrade within current
+  major lines where safe (never `npm audit fix --force`), verify lint/tests/
+  builds and NSIS restore, and cut a patch release only for security or
+  critical defect fixes.
 
 ---
 
