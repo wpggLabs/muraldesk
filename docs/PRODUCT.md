@@ -57,7 +57,7 @@ Three components do the heavy lifting:
 - **Local-first without compromise.** No accounts, no telemetry. Cross-machine portability is solved by an explicit single-file backup, not by a cloud.
 - **Ambient-first UX.** Hover-only mini-toolbars, opacity sliders, looping muted videos by default, an Interact toggle on embeds. Designed to fade into the background.
 - **Strict link safety.** Per-provider host allow-lists, strict ID/slug regex for every embed, protocol whitelist (`http(s)` only) enforced on paste _and_ on import.
-- **Tiny.** ~80 KB gzipped renderer; three runtime dependencies (`react`, `react-dom`, `react-rnd`).
+- **Tiny.** ~85 KB gzipped renderer (`84.60 kB` verified in `v1.2.3`); three runtime UI dependencies (`react`, `react-dom`, `react-rnd`).
 - **Runs as both a desktop app and a PWA.** Same board, same shortcuts, same files.
 
 ---
@@ -85,14 +85,14 @@ Three components do the heavy lifting:
 
 - **Not a full wallpaper engine.** The overlay is a transparent window drawn _on top of_ the desktop, not a true OS shell layer drawn _under_ desktop icons.
 - **Multi-monitor is single-window.** Current-display and all-displays modes ship today; **independent boards per monitor are not available yet** — that's roadmap.
-- **Installers are unsigned** — SmartScreen (Windows) / Gatekeeper (macOS) warn on first launch.
-- **Cross-platform desktop app** — Windows (NSIS), macOS (dmg, Intel + Apple Silicon), and Linux (AppImage + deb). The web / PWA build runs in any modern browser.
+- **Installers are unsigned** — SmartScreen (Windows) / Gatekeeper (macOS) warn on first launch, and updates rely on HTTPS + SHA-512 checksums rather than cryptographic publisher authentication.
+- **Cross-platform desktop app** — Windows 10/11 (x64, NSIS), macOS 13 Ventura+ (universal `.dmg`, Intel + Apple Silicon), and Linux (x86_64 `.AppImage` + `.deb`). `v1.2.3` macOS and Linux artifacts are CI-packaged; runtime verification on those OSes is still pending. The web / PWA build runs in any modern browser.
 - **Auto-update runs on Windows and Linux (AppImage).** macOS auto-update needs code signing (out of scope while unsigned); update macOS from Releases.
 - **Folder-icon hiding is Windows & macOS only.** Linux has no per-folder hidden attribute, so a pinned folder becomes a visible pointer card there. Folders are never moved on any OS; only the hidden flag is toggled.
 - **Uninstall auto-restores hidden folders on Windows only** (NSIS uninstaller hook). On macOS/Linux, un-hide via the tray's _Restore hidden folders_ before removing the app.
 - **No cloud sync, by design.** Backup is a manual, explicit step.
 - **Web-version media is per-browser-profile** (IndexedDB is per-origin / per-profile).
-- **Some link previews depend on the target site** — pages that block embedding via `X-Frame-Options` / CSP fall back to favicon + title cards.
+- **Some link previews depend on the target site** — pages that block embedding via `X-Frame-Options` / CSP fall back to local monogram + domain/title cards (no external favicon requests).
 
 ---
 

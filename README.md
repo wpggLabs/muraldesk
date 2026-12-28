@@ -64,13 +64,13 @@ The hosted web app is the full board experience (images, videos, notes, links, s
 
 **Desktop app** — prebuilt installers for all three platforms are on the [**Releases**](https://github.com/wpggLabs/muraldesk/releases/latest) page:
 
-| OS          | Download                                                              | First-launch note                                      |
-| ----------- | --------------------------------------------------------------------- | ------------------------------------------------------ |
-| **Windows** | `muraldesk-Setup-<version>.exe`                                       | Unsigned → SmartScreen: **More info → Run anyway**     |
-| **macOS**   | `muraldesk-<version>-universal.dmg` (Intel + Apple Silicon)           | Unsigned → right-click the app → **Open** (Gatekeeper) |
-| **Linux**   | `muraldesk-<version>-x86_64.AppImage` (`chmod +x`, run) or the `.deb` | AppImage needs a FUSE runtime on some distros          |
+| OS          | Download                                                               | First-launch note                                      |
+| ----------- | ---------------------------------------------------------------------- | ------------------------------------------------------ |
+| **Windows** | `muraldesk-Setup-<version>.exe` (10/11, x64)                           | Unsigned → SmartScreen: **More info → Run anyway**     |
+| **macOS**   | `muraldesk-<version>-universal.dmg` (macOS 13+, Intel + Apple Silicon) | Unsigned → right-click the app → **Open** (Gatekeeper) |
+| **Linux**   | `muraldesk-<version>-x86_64.AppImage` (`chmod +x`, run) or the `.deb`  | AppImage needs a FUSE runtime on some distros          |
 
-The desktop app **keeps itself up to date** (Windows & Linux/AppImage): it checks GitHub Releases on launch, downloads new versions in the background, and installs on quit. This is the only network request muraldesk makes on its own — turn it off any time via the tray's _Startup → Check for updates_ toggle. _(macOS auto-update needs code signing, which is out of scope while unsigned — grab new macOS builds from Releases.)_
+The desktop app **keeps itself up to date** (Windows & Linux/AppImage): it checks GitHub Releases on launch, downloads new versions in the background, and installs on quit. This is the only network request muraldesk makes on its own — turn it off any time via the tray's _Startup → Check for updates_ toggle. While unsigned, updates rely on HTTPS transport and SHA-512 checksums from GitHub Releases and **do not provide cryptographic publisher authentication**. _(macOS auto-update needs code signing, which is out of scope while unsigned — grab new macOS builds from Releases.)_
 
 Each release is built automatically from a version tag on Windows, macOS, and Linux runners (see [Releasing](#releasing)). Prefer to build it yourself? [`npm run build:desktop`](#run-locally) builds for your current OS.
 
@@ -157,17 +157,17 @@ Drag the window to whichever monitor you want, then press `Ctrl/Cmd + Shift + D`
 
 ## Smart link behavior
 
-| Pasted URL                                             | Becomes                       |
-| ------------------------------------------------------ | ----------------------------- |
-| YouTube video                                          | Embedded player               |
-| Vimeo video                                            | Embedded player               |
-| SoundCloud track                                       | Embedded widget               |
-| Spotify track / album / playlist                       | Embedded widget               |
-| CodePen pen                                            | Embedded pen                  |
-| Direct image URL (`.png` `.jpg` `.gif` `.webp` `.svg`) | Image card                    |
-| Direct video URL (`.mp4` `.webm` `.mov` `.ogg`)        | Looping video card            |
-| Any other normal `http(s)` website                     | Favicon + title web link card |
-| `javascript:` / `data:` / `file:` / other unsafe URL   | Blocked — no card created     |
+| Pasted URL                                             | Becomes                                     |
+| ------------------------------------------------------ | ------------------------------------------- |
+| YouTube video                                          | Embedded player                             |
+| Vimeo video                                            | Embedded player                             |
+| SoundCloud track                                       | Embedded widget                             |
+| Spotify track / album / playlist                       | Embedded widget                             |
+| CodePen pen                                            | Embedded pen                                |
+| Direct image URL (`.png` `.jpg` `.gif` `.webp` `.svg`) | Image card                                  |
+| Direct video URL (`.mp4` `.webm` `.mov` `.ogg`)        | Looping video card                          |
+| Any other normal `http(s)` website                     | Local monogram + domain/title web link card |
+| `javascript:` / `data:` / `file:` / other unsafe URL   | Blocked — no card created                   |
 
 Anything that isn't `http:` or `https:` is stripped before a card is ever created — both on paste and on backup import.
 
@@ -266,11 +266,7 @@ git push --follow-tags
 ```
 
 Pushing a `v*.*.*` tag triggers the **Release** workflow, which builds
-Windows (`.exe`), macOS (`universal` `.dmg` + `.zip`), and Linux (`.AppImage`
-
-- `.deb`) artifacts — plus their `electron-updater` feeds — on a three-OS
-  matrix and attaches them to the matching
-  [GitHub Release](https://github.com/wpggLabs/muraldesk/releases) automatically.
+Windows (`.exe`), macOS (`universal` `.dmg` + `.zip`), and Linux (`.AppImage` + `.deb`) artifacts — plus their `electron-updater` feeds — on a three-OS matrix and attaches them to the matching [GitHub Release](https://github.com/wpggLabs/muraldesk/releases) automatically.
 
 ---
 
@@ -296,10 +292,11 @@ Windows (`.exe`), macOS (`universal` `.dmg` + `.zip`), and Linux (`.AppImage`
 - **Auto-update runs on Windows & Linux (AppImage).** macOS auto-update requires code signing (out of scope while unsigned) — update macOS by grabbing the latest `.dmg` from Releases.
 - **Uninstall auto-restores hidden folders on Windows only** (via the NSIS uninstaller). On macOS/Linux there's no uninstaller hook, so un-hide first with the tray's _Restore hidden folders_ before removing the app (folders are also recoverable manually — `chflags nohidden` on macOS).
 - **Platform floor (Electron 45).** Windows 10/11 (x64), macOS 13 (Ventura) or newer (universal x64 + arm64), and 64-bit Linux (x86_64). 32-bit Windows/Linux builds and macOS 12 are no longer supported upstream.
-- **Maintenance status.** muraldesk is maintained for security patches, runtime currency, and critical defect fixes rather than active feature expansion.
+- **Maintenance status.** muraldesk is **public, active, maintenance-only** — maintained for security patches, runtime currency, and critical defect fixes rather than active feature expansion. See [SECURITY.md](SECURITY.md) for current advisories, unsigned-update trust limits, and historical font exposure (commercial fonts removed in `v1.2.3`; prior releases `v1.0.0`–`v1.2.2` remain unchanged).
+- **Platform verification (`v1.2.3`).** Windows builds, Electron smoke/preload/IPC checks, and isolated NSIS hidden-folder restore were verified locally; macOS and Linux installers are built by the release matrix, with OS runtime verification still pending.
 - **No cloud sync, by design.** Backup is a manual, explicit step.
 - **Web-version media is per-browser-profile.** IndexedDB is per-origin / per-profile. Use Backup to move between browsers.
-- **Some link previews depend on the target site.** Sites that block embedding via `X-Frame-Options` or `Content-Security-Policy` fall back to a favicon + title card.
+- **Some link previews depend on the target site.** Sites that block embedding via `X-Frame-Options` or `Content-Security-Policy` fall back to a local monogram + domain/title card.
 
 ---
 
