@@ -315,8 +315,8 @@ After the workflow goes green, sanity-check the release page:
   locally; clean-VM NSIS install/upgrade/downgrade, MSIX AppContainer runtime,
   live `v1.2.2 → v1.2.3` auto-update, and macOS/Linux OS runtime remain
   unverified.
-- **Security maintenance procedure:** Check GitHub advisories (enable free
-  native Dependabot alerts if desired), run `npm audit`, upgrade within current
+- **Security maintenance procedure:** Review GitHub Dependabot alerts and
+  monthly `.github/dependabot.yml` PRs, run `npm audit`, upgrade within current
   major lines where safe (never `npm audit fix --force`), verify lint/tests/
   builds and NSIS restore, and cut a patch release only for security or
   critical defect fixes.
